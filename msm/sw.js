@@ -1,5 +1,5 @@
 // Cartera de Inversiones (MSM): funciona sin conexión. Sube VERSION al publicar cambios.
-const VERSION = 'msm-cartera-v1';
+const VERSION = 'msm-cartera-v2';
 const APP = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
