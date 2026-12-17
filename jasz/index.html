@@ -315,6 +315,14 @@ body.oculto .pv-bars{filter:blur(7px);pointer-events:none}
 /* v2.4 */
 #ficha{position:fixed;inset:0;z-index:90;background:rgba(10,18,24,.45);display:flex;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:max(16px,env(safe-area-inset-top,0px))}
 #ficha[hidden]{display:none}
+.des-link{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.des-link:hover,.des-link:focus-visible{background:var(--accent-soft)}
+.kpi.des-link h3::after,dl.rows dt.des-link::after{content:' ›';color:var(--accent);font-weight:600}
+dl.rows dt.des-link,dl.rows dd.des-link{border-radius:4px}
+.mk-row.des-link span.ch{color:var(--accent);font-weight:600;font-size:1.1rem}
+.des-tot{margin-top:4px}
+.fi-acc{display:flex;flex-wrap:wrap;gap:8px}
+.fi-acc .btn{flex:1 1 auto}
 .fi-box{margin-top:auto;flex:none;background:var(--bg);width:100%;max-width:760px;min-height:70vh;border-radius:14px 14px 0 0;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;box-shadow:0 -6px 24px rgba(0,0,0,.2)}
 .fi-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;position:sticky;top:-16px;z-index:2;background:var(--bg);padding:8px 0 6px;margin-top:-8px}
 .fi-head h2{font-size:1.3rem}
@@ -383,7 +391,7 @@ body.bloqueado .wrap{display:none!important}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = '2.8.1 · 26/10/2026 · JASZ';
+const APP_VERSION = '2.10 · 17/12/2026 · JASZ';
 const IBEX35 = [["ACS", "ACS, Actividades de Construcción y Servicios"], ["ANA", "Acciona"], ["ANE", "Acciona Energía"], ["ACX", "Acerinox"], ["AENA", "Aena"], ["AMS", "Amadeus IT Group"], ["MTS", "ArcelorMittal"], ["BBVA", "BBVA (Banco Bilbao Vizcaya Argentaria)"], ["SAB", "Banco Sabadell"], ["SAN", "Banco Santander"], ["BKT", "Bankinter"], ["CABK", "CaixaBank"], ["CLNX", "Cellnex Telecom"], ["ENG", "Enagás"], ["ELE", "Endesa"], ["FER", "Ferrovial"], ["FDR", "Fluidra"], ["GRF", "Grifols"], ["IAG", "IAG (International Airlines Group)"], ["IBE", "Iberdrola"], ["ITX", "Inditex"], ["IDR", "Indra Sistemas"], ["COL", "Inmobiliaria Colonial"], ["ROVI", "Laboratorios Farmacéuticos Rovi"], ["LOG", "Logista"], ["MAP", "Mapfre"], ["MRL", "Merlin Properties"], ["NTGY", "Naturgy Energy"], ["PUIG", "Puig Brands"], ["RED", "Redeia (Red Eléctrica)"], ["REP", "Repsol"], ["SCYR", "Sacyr"], ["SLR", "Solaria Energía y Medio Ambiente"], ["TEF", "Telefónica"], ["UNI", "Unicaja Banco"]];
 /* Resto del Mercado Continuo con precio en Google Finance (comprobado el 26/10/2026). No incluye BME Growth ni
    empresas suspendidas o sin datos en Google (Urbar, Minerales y Productos Derivados, Digi, Cleop, Nyesa, Urbas, CAM). */
@@ -465,15 +473,29 @@ function infoMov(x,vt){
   return {imp,det,res};
 }
 
-/* ---------- Calendario de dividendos (datos recopilados el 18/10/2026) ---------- */
-const CAL_FECHA='18/10/2026';
+/* ---------- Calendario de dividendos (datos recopilados el 17/12/2026) ----------
+   «confirmado»: importe y fechas anunciados por la empresa (o publicados con fecha por varias fuentes).
+   «estimado»: mes habitual según calendarios de analistas; la empresa aún no lo ha anunciado. */
+const CAL_FECHA='17/12/2026', CAL_ISO='2026-12-17';
 const CAL_BASE=[
-  {id:'b-san-2611',t:'SAN',ex:'2026-10-29',pago:'2026-11-02',imp:0.127,estado:'confirmado',fuente:'Banco Santander, comunicado del 29/09/2026'},
-  {id:'b-itx-2611',t:'ITX',ex:'',pago:'2026-11-02',imp:0.875,estado:'confirmado',fuente:'Calendarios de Bankinter y Mundodividendos (oct. 2026)'},
-  {id:'b-mts-2612',t:'MTS',ex:'2026-11-12',pago:'2026-12-02',imp:0.13,estado:'confirmado',nota:'importe orientativo: ArcelorMittal fija el dividendo en dólares',fuente:'StockEvents (oct. 2026)'},
-  ...[['CABK'],['CLNX'],['IAG'],['MAP'],['MRL'],['NTGY']].map(([t])=>({id:'b-'+t.toLowerCase()+'-2611',t,mes:'2026-11',estado:'estimado',fuente:'Calendario habitual (Bankinter, oct. 2026)'})),
-  ...[['ENG'],['FER','habitualmente dividendo flexible (scrip)'],['BKT'],['SAB'],['TEF']].map(([t,n])=>({id:'b-'+t.toLowerCase()+'-2612',t,mes:'2026-12',estado:'estimado',nota:n||'',fuente:'Calendario habitual (Bankinter y Mundodividendos, oct. 2026)'})),
-  ...[['ACS','habitualmente dividendo flexible (scrip)'],['AMS'],['ELE'],['IBE','habitualmente dividendo flexible (scrip)'],['REP'],['SCYR']].map(([t,n])=>({id:'b-'+t.toLowerCase()+'-2701',t,mes:'2027-01',estado:'estimado',nota:n||'',fuente:'Calendario habitual (Bankinter, oct. 2026)'}))
+  {id:'b-bkt-2612',t:'BKT',ex:'2026-11-30',pago:'2026-12-02',imp:0.338,estado:'confirmado',fuente:'OCU, dividendos de diciembre 2026 (01/12/2026)'},
+  {id:'b-mts-2612',t:'MTS',ex:'2026-11-12',pago:'2026-12-02',imp:0.134,estado:'confirmado',nota:'importe orientativo: ArcelorMittal fija el dividendo en dólares',fuente:'OCU, dividendos de diciembre 2026 (01/12/2026)'},
+  {id:'b-grf-2612',t:'GRF',ex:'2026-12-02',pago:'2026-12-04',imp:0.15,estado:'confirmado',nota:'acciones clase A',fuente:'OCU, dividendos de diciembre 2026 (01/12/2026)'},
+  {id:'b-iag-2612',t:'IAG',ex:'2026-12-03',pago:'2026-12-07',imp:0.053,estado:'confirmado',fuente:'OCU, dividendos de diciembre 2026 (01/12/2026)'},
+  {id:'b-fdr-2612',t:'FDR',ex:'2026-12-08',pago:'2026-12-10',imp:0.33,estado:'confirmado',fuente:'OCU, dividendos de diciembre 2026 (01/12/2026)'},
+  {id:'b-mrl-2612',t:'MRL',ex:'2026-11-20',pago:'2026-12-10',imp:0.2,estado:'confirmado',fuente:'OCU, dividendos de diciembre 2026 (01/12/2026)'},
+  {id:'b-eng-2612',t:'ENG',ex:'2026-12-14',pago:'2026-12-16',imp:0.4,estado:'confirmado',fuente:'OCU (01/12/2026) y La Bolsa para Principiantes (14/12/2026)'},
+  {id:'b-uni-2612',t:'UNI',ex:'2026-12-15',pago:'2026-12-17',imp:0.064,estado:'confirmado',fuente:'La Bolsa para Principiantes (14/12/2026) y Bankinter (dic. 2026)'},
+  {id:'b-sab-2612',t:'SAB',ex:'2026-12-24',pago:'2026-12-29',imp:0.07,estado:'confirmado',nota:'OCU indicaba la fecha ex-dividendo como pendiente de confirmar',fuente:'OCU (01/12/2026), La Bolsa para Principiantes (14/12/2026), Bankinter'},
+  {id:'b-red-2701',t:'RED',ex:'2027-01-05',pago:'2027-01-07',imp:0.204,estado:'confirmado',fuente:'Estrategias de Inversión y La Bolsa para Principiantes (dic. 2026)'},
+  {id:'b-ele-2701',t:'ELE',ex:'2027-01-08',pago:'2027-01-12',imp:0.5,estado:'confirmado',fuente:'Estrategias de Inversión, La Bolsa para Principiantes y Bankinter (dic. 2026)'},
+  {id:'b-rep-2701',t:'REP',ex:'2027-01-12',pago:'2027-01-14',imp:0.56,estado:'confirmado',fuente:'Estrategias de Inversión y La Bolsa para Principiantes (dic. 2026); Capital Madrid (16/12/2026)'},
+  {id:'b-ibe-2702',t:'IBE',ex:'2027-01-12',pago:'2027-02-01',imp:0.275,estado:'confirmado',nota:'Iberdrola Retribución Flexible (scrip): el número de derechos por acción nueva se comunica el 08/01/2027',fuente:'Iberdrola, web de accionistas (dic. 2026)'},
+  {id:'b-scyr-2701',t:'SCYR',mes:'2027-01',imp:0.05,estado:'estimado',nota:'importe publicado, día por fijar',fuente:'La Bolsa para Principiantes (12/12/2026)'},
+  ...[['ACS','habitualmente dividendo flexible (scrip)'],['AMS']].map(([t,n])=>({id:'b-'+t.toLowerCase()+'-2701',t,mes:'2027-01',estado:'estimado',nota:n||'',fuente:'Calendario de Bankinter (dic. 2026)'})),
+  {id:'b-cabk-2704',t:'CABK',mes:'2027-04',estado:'estimado',nota:'dividendo complementario, importe por fijar',fuente:'La Bolsa para Principiantes (12/12/2026)'},
+  {id:'b-aena-2704',t:'AENA',mes:'2027-04',estado:'estimado',fuente:'Calendario de Bankinter (dic. 2026)'},
+  {id:'b-tef-2706',t:'TEF',mes:'2027-06',imp:0.15,estado:'estimado',nota:'pago único anunciado para el ejercicio 2026; fecha exacta por fijar',fuente:'La Bolsa para Principiantes (12/12/2026)'}
 ];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function fechaClave(d){ return d.ex||d.pago||(d.mes?d.mes+'-15':''); }
@@ -491,7 +513,7 @@ function proximosDividendos(hoy,dias){
   return calendario().filter(d=>{const f=fechaClave(d); const fin=d.mes&&!d.ex&&!d.pago? d.mes+'-31':f; return fin>=hoy && f<=lim;});
 }
 let calForm=false;
-let fold={div:false,acc:true,obj:true,prev:true}; try{ fold=Object.assign(fold,JSON.parse(localStorage.getItem('jasz-cartera-plegado')||'{}')); }catch(e){}
+let fold={div:false,acc:true,obj:true,prev:true,anio:true}; try{ fold=Object.assign(fold,JSON.parse(localStorage.getItem('jasz-cartera-plegado')||'{}')); }catch(e){}
 function wireFolds(){ document.querySelectorAll('details[data-fold]').forEach(d=>d.addEventListener('toggle',()=>{ fold[d.dataset.fold]=d.open; try{localStorage.setItem('jasz-cartera-plegado',JSON.stringify(fold));}catch(e){} })); }
 
 /* ---------- Historial del valor de cada cartera (para la gráfica de evolución) ---------- */
@@ -958,6 +980,65 @@ function panelComparativa(R,hoy){
     </ul></details>
   </div>`;
 }
+/* =====================================================================================
+   v2.10 · Rentabilidad año a año frente al IBEX 35
+   Para cada año natural: valor a 31/12 del año anterior (cierres semanales de tu hoja), compras y ventas del
+   año, y valor a 31/12 (o hoy). Rentabilidad por el método de Dietz modificado, que pondera cada compra o
+   venta por el tiempo que estuvo invertida. El IBEX recibe los mismos euros en las mismas fechas.
+   ===================================================================================== */
+function anioAnio(R,hoy){
+  const acc=R.ord.filter(m=>!esLetra(m));
+  if(!acc.some(m=>m.tipo==='compra')) return [];
+  const y0=+R.primera.slice(0,4), yH=+hoy.slice(0,4), out=[];
+  const tick=[...new Set(acc.map(m=>m.valor))];
+  for(let y=y0;y<=yH;y++){
+    const ini=`${y}-01-01`, finD=y===yH?hoy:`${y}-12-31`, sig=`${y+1}-01-01`, cierreAnt=`${y-1}-12-31`;
+    const T=Math.max(1,days(ini,finD)+1);
+    const faltan=new Set();
+    const valorEn=(desde,precioDe)=>tick.reduce((s,t)=>{ const q=titulosEn(acc,t,desde); if(q<=1e-9) return s; const p=precioDe(t); if(!(p>0)){ faltan.add(t); return s; } return s+q*p; },0);
+    const V0=y===y0?0:valorEn(ini,t=>cierreValor(t,cierreAnt));
+    const V1=valorEn(sig,t=>{ if(y===yH){ const x=state.precios[t]; return x&&x.p>0?x.p:NaN; } return cierreValor(t,finD); });
+    let C=0,S=0,W=0,D=0,u=0,idxOk=indice.h.length>0, i0=NaN;
+    if(idxOk){ i0=y===y0?NaN:cierreEn(cierreAnt); if(y!==y0){ if(i0>0) u=V0/i0; else idxOk=false; } }
+    acc.forEach(m=>{ if(m.fecha<ini||m.fecha>finD) return;
+      const w=(days(m.fecha,finD)+1)/T;
+      let f=0;
+      if(m.tipo==='compra'){ f=m.titulos*m.precio+(m.gastos||0); C+=f; }
+      else if(m.tipo==='venta'){ f=-(m.titulos*m.precio-(m.gastos||0)); S-=f; }
+      else if(m.tipo==='derechos'){ f=-((m.bruto||0)-(m.gastos||0)); S-=f; }
+      else if(m.tipo==='dividendo'){ D+=m.bruto||0; return; }
+      else return;
+      W+=w*f;
+      if(idxOk){ const c=cierreEn(m.fecha); if(c>0) u+=f/c; else idxOk=false; }
+    });
+    const base=V0+W;
+    const g=V1-V0-C+S;
+    let iE=NaN; if(idxOk){ iE=y===yH?precioIndiceHoy().p:cierreEn(finD); if(!(iE>0)) idxOk=false; }
+    const gI=idxOk?u*iE-V0-C+S:NaN;
+    out.push({y,enCurso:y===yH,desde:y===y0?R.primera:ini,hasta:finD,V0,V1,C,S,D,g,p:base>0.005?g/base:NaN,gI,pI:idxOk&&base>0.005?gI/base:NaN,base,faltan:[...faltan]});
+  }
+  return out.reverse();
+}
+function panelAnioAnio(R,hoy){
+  const A=anioAnio(R,hoy); if(!A.length) return '';
+  const algunFalta=A.some(a=>a.faltan.length);
+  const fila=a=>{ const ok=!a.faltan.length; const dif=ok&&isFinite(a.pI)?a.p-a.pI:NaN;
+    const chip=isFinite(dif)?`<span class="chip ${oculto?'':dif>=0?'gan':'per'}">${oculto?'•••':(dif>=0?'+':'')+NUM.format(Math.round(dif*1000)/10)+' pts'}</span>`:'';
+    const sub=ok?`inicio ${eur(a.V0)} · compras ${eur(a.C)} · ventas ${eur(a.S)} · final ${eur(a.V1)}${a.D>0.005?`<br>dividendos ${eur(a.D)} brutos (aparte)`:''}<br>${isFinite(a.pI)?`IBEX con los mismos euros: <span class="${cls(a.gI)}">${sgn(a.gI)} (${pct(a.pI)})</span>`:'sin datos del IBEX para este año'}`:`faltan precios de ${a.faltan.map(esc).join(', ')} para este año`;
+    return `<div class="mk-row"><div class="nm"><span class="full">${a.y}${a.enCurso?' <span class="chip">en curso</span>':''}</span><small style="white-space:normal">${sub}</small></div>
+      <div class="px">${ok?`<div class="${cls(a.g)}">${sgn(a.g)}</div><div class="d ${cls(a.g)}">${pct(a.p)}</div>${chip?`<div style="margin-top:4px">${chip}</div>`:''}`:'<div class="muted">—</div>'}</div><span></span></div>`; };
+  return `<details class="panel" data-fold="anio"${fold.anio?' open':''}><summary><span class="fold-t">Rentabilidad año a año</span><span class="fold-s">frente al IBEX 35</span></summary>
+    <div class="mk-list" style="margin-top:10px">${A.map(fila).join('')}</div>
+    <p class="note">Cada año cuenta lo que ha variado tu cartera de acciones (precio, ventas y venta de derechos, con comisiones), sin dividendos, para compararlo de forma justa con el IBEX, que tampoco los incluye. La etiqueta de la derecha es la diferencia en puntos: en verde, mejor que el IBEX.</p>
+    <details><summary class="note"><b>Cómo se calcula</b></summary><ul class="note-list">
+      <li>Valor al empezar el año: tus títulos al 31/12 anterior por el último cierre semanal disponible de esa fecha (columnas de histórico de tu hoja de Google). Al acabar: igual a 31/12 o, en el año en curso, con el último precio.</li>
+      <li>Porcentaje por el método de Dietz modificado: el resultado del año entre el capital medio que tuviste invertido, ponderando cada compra y venta por los días que quedaban de año.</li>
+      <li>IBEX: ${IDX_NOMBRE}. Se compra con el valor de tu cartera al empezar el año y con cada compra, y se vende con cada venta, en las mismas fechas.</li>
+      <li>No incluye Letras del Tesoro. Al usar cierres semanales, el valor a 31/12 puede ser el de unos días antes.</li>
+      ${algunFalta?'<li>Si faltan precios de algún valor, comprueba que tu hoja tiene su histórico semanal desde esa fecha.</li>':''}
+    </ul></details>
+  </details>`;
+}
 function parseFechaCSV(s){ s=String(s||'').trim(); let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m) return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'); m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m?m[1]+'-'+m[2]+'-'+m[3]:''; }
 
 /* ---------- Previsión de dividendos a 12 meses ----------
@@ -1222,7 +1303,8 @@ function panelPlanificador(R,hoy){
 /* =====================================================================================
    v2.4 · Ficha de cada valor
    ===================================================================================== */
-function abrirFicha(t){
+let modalEsc=null;
+function abrirFicha(t,volver){
   const hoy=todayStr();
   const movsT=ordenar(state.movs.filter(m=>m.valor===t));
   if(!movsT.length) return;
@@ -1256,23 +1338,141 @@ function abrirFicha(t){
     return `<div class="mk-row"><div class="nm"><span class="full">${fmtD(m.fecha)} <span class="chip ${m.tipo}">${TIPO_CORTO[m.tipo]||m.tipo}</span></span><small style="white-space:normal">${det}</small>${m.nota?`<div class="fi-nota">${esc(m.nota)}</div>`:''}</div><div class="px"><div class="${cls(imp)}">${sgn(imp)}</div>${res?`<div class="d">${res}</div>`:''}</div><span></span></div>`;}).join('');
   let el=document.getElementById('ficha'); if(!el){ el=document.createElement('div'); el.id='ficha'; document.body.appendChild(el); }
   el.innerHTML=`<div class="fi-box" role="dialog" aria-modal="true" aria-labelledby="fiT">
-    <div class="fi-head"><div><h2 id="fiT">${esc(nombre(t)||t)}</h2><span class="muted">${esc(t)} · BME${pa&&pa.p>0?' · '+EUR40.format(pa.p)+' € ('+fmtD(pa.f)+')':''}</span></div><button class="btn ghost small" type="button" id="fiX">Cerrar</button></div>
+    <div class="fi-head"><div><h2 id="fiT">${esc(nombre(t)||t)}</h2><span class="muted">${esc(t)} · BME${pa&&pa.p>0?' · '+EUR40.format(pa.p)+' € ('+fmtD(pa.f)+')':''}</span></div><div class="actions" style="flex-wrap:nowrap">${volver?'<button class="btn ghost small" type="button" id="fiV">‹ Volver</button>':''}<button class="btn ghost small" type="button" id="fiX">Cerrar</button></div></div>
     <div class="cv-sum">
       <div><span class="k">${pos?'Tienes':'Posición'}</span><span class="v">${pos?NUM.format(pos.qty)+' tít.':'cerrada'}</span><span class="s muted">${pos?'medio '+EUR4.format(pos.pm)+' €':''}</span></div>
       <div><span class="k">Latente</span><span class="v ${cls(lat)}">${pos?sgn(lat):'—'}</span><span class="s ${cls(lat)}">${pos&&pos.coste?pct(lat/pos.coste):''}</span></div>
       <div><span class="k">Total del valor</span><span class="v ${cls(real+divs+lat)}">${sgn(real+divs+lat)}</span><span class="s muted">ventas ${sgn(real)} · div. ${eur(divs)}</span></div>
+    </div>
+    <div class="fi-acc">
+      <button class="btn small" type="button" data-op="compra">${pos?'Comprar más':'Comprar'}</button>
+      ${pos?`<button class="btn small" type="button" data-op="venta">Vender</button><button class="btn small" type="button" data-op="dividendo">Dividendo</button>`:''}
     </div>
     ${graf}
     <h3 class="rw-h">Tus operaciones y notas</h3>
     <div class="mk-list">${lista}</div>
     <p class="note">«Total del valor» suma lo ganado o perdido en ventas, los dividendos brutos y la plusvalía o minusvalía latente de lo que conservas. Los dividendos se marcan en la gráfica al precio de cierre de esa semana.</p>
   </div>`;
+  const cerrar=mostrarModal(el);
+  if(volver) $('fiV').onclick=volver;
+  const isin=(movsT.slice().reverse().find(m=>m.isin)||{}).isin||'';
+  el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{
+    const op=b.dataset.op, pr=pa&&pa.p>0?pa.p:'';
+    const p={valor:t,fecha:hoy,isin,op};
+    if(op!=='dividendo') p.precio=pr;
+    if(pos){
+      p.qty=pos.qty;
+      const medio=oculto?'':` a ${EUR4.format(pos.pm)} € de media`;
+      if(op==='venta'){ p.phTit='máx. '+NUM.format(pos.qty); p.hint=`Tienes ${NUM.format(pos.qty)} títulos de ${t}${medio}. Escribe cuántos vendes: puede ser solo una parte.`; }
+      else if(op==='compra') p.hint=`Ya tienes ${NUM.format(pos.qty)} títulos de ${t}${medio}.`;
+      else p.hint=`Tienes ${NUM.format(pos.qty)} títulos de ${t}. Al escribir el bruto verás cuánto sale por acción, para comprobarlo con el aviso del bróker.`;
+    }
+    cerrar(); prefill=p; tipoForm=op; editId=null; borrarId=null; tab='movimientos'; render();
+    window.scrollTo({top:0,behavior:'smooth'});
+    setTimeout(()=>{ const f=$(op==='dividendo'?'fBruto':'fTit'); if(f) try{f.focus({preventScroll:true});}catch(e){} },60);
+  });
+}
+function mostrarModal(el){
+  if(modalEsc) document.removeEventListener('keydown',modalEsc);
   document.body.classList.add('con-ficha'); el.hidden=false; el.scrollTop=0;
-  const cerrar=()=>{ el.hidden=true; document.body.classList.remove('con-ficha'); document.removeEventListener('keydown',esc_); };
-  const esc_=e=>{ if(e.key==='Escape') cerrar(); };
-  document.addEventListener('keydown',esc_);
+  const cerrar=()=>{ el.hidden=true; document.body.classList.remove('con-ficha'); if(modalEsc) document.removeEventListener('keydown',modalEsc); modalEsc=null; };
+  modalEsc=e=>{ if(e.key==='Escape') cerrar(); };
+  document.addEventListener('keydown',modalEsc);
   $('fiX').onclick=cerrar; el.onclick=e=>{ if(e.target===el) cerrar(); };
   setTimeout(()=>{ try{$('fiX').focus();}catch(e){} },30);
+  return cerrar;
+}
+
+/* =====================================================================================
+   v2.9 · Desglose de las cifras del Resumen: al tocar una cifra se ve de dónde sale
+   ===================================================================================== */
+function abrirDesglose(k){
+  const hoy=todayStr();
+  const R=calcular(state.movs,state.precios,hoy);
+  const nom=v=>esc(nombre(v)||v);
+  const fila=(t,sub,val,c,link)=>`<div class="mk-row${link?' des-link':''}"${link?` ${link} role="button" tabindex="0"`:''}><div class="nm"><span class="full">${t}</span>${sub?`<small style="white-space:normal">${sub}</small>`:''}</div><div class="px">${val}</div><span class="ch">${link?'›':''}</span></div>`;
+  const v1=(x,c)=>`<div class="${c===undefined?cls(x):c}">${sgn(x)}</div>`;
+  const tot=rows=>`<dl class="rows des-tot">${rows.map(([t,x,c,total])=>`<dt${total?' class="total"':''}>${t}</dt><dd class="${total?'total ':''}${c===undefined?cls(x):c}">${typeof x==='string'?x:c===''?eur(x):sgn(x)}</dd>`).join('')}</dl>`;
+  const lista=f=>f.length?`<div class="mk-list">${f.join('')}</div>`:'<p class="note">No hay nada que mostrar todavía.</p>';
+  const LT=R.letras||{vivas:[],liq:[],cobrado:0,devengado:0,valorHoy:0};
+  const hayLetras=LT.vivas.length||LT.liq.length;
+  let titulo='', cuerpo='';
+  if(k==='latente'){
+    titulo='Latente: lo que ganas o pierdes en lo que tienes';
+    const P=R.posiciones.slice().sort((a,b)=>(isFinite(b.latente)?b.latente:0)-(isFinite(a.latente)?a.latente:0));
+    cuerpo=lista(P.map(p=>{const ok=isFinite(p.latente);
+      return fila(nom(p.valor),`${NUM.format(p.qty)} tít. · te costaron ${eur(p.coste)} · valen ${ok?eur(p.mercado):'— (sin precio)'}${ok&&!oculto?` · precio ${EUR4.format(p.precio)} €${p.fechaPrecio?' del '+fmtD(p.fechaPrecio):''}`:''}`,
+        ok?`${v1(p.latente)}<div class="d ${cls(p.latente)}">${pct(p.latente/p.coste)}</div>`:'<div class="muted">sin precio</div>','',`data-ficha="${esc(p.valor)}"`);}))
+      +tot([['Total latente',R.latente,undefined,true]])
+      +`<p class="note">Valor de mercado (títulos × último precio) menos lo que te costaron, comisiones incluidas, por FIFO. No tributa hasta que vendes.${R.sinPrecio.length?` Sin precio actual: ${R.sinPrecio.map(esc).join(', ')}; no suman aquí.`:''}</p>`;
+  } else if(k==='realizado'){
+    titulo='Realizado: lo que ganaste o perdiste al vender';
+    const items=[...R.ventas.map(v=>({f:v.fecha,v:v.valor,x:v.gp,
+        t:`${nom(v.valor)} · venta del ${fmtD(v.fecha)}`,
+        s:`${NUM.format(v.qty)} tít. · cobraste ${eur(v.transm)} (ya sin comisiones) − te costaron ${eur(v.adq)} (FIFO)${v.noComputable>0.005?' · <span class="chip warn">regla 2 meses</span>':''}`})),
+      ...R.derechos.map(d=>({f:d.fecha,v:d.valor,x:d.importe,
+        t:`${nom(d.valor)} · venta de derechos del ${fmtD(d.fecha)}`,
+        s:`bruto ${eur(d.bruto)}${d.gastos?' − gastos '+eur(d.gastos):''}`}))].sort((a,b)=>b.f.localeCompare(a.f));
+    const anios=[...new Set(items.map(i=>i.f.slice(0,4)))];
+    cuerpo=anios.map(y=>{const I=items.filter(i=>i.f.startsWith(y)); const s=I.reduce((z,i)=>z+i.x,0);
+      return `<h3 class="rw-h">${y} · <span class="${cls(s)}">${sgn(s)}</span></h3>`+lista(I.map(i=>fila(i.t,i.s,v1(i.x),'',`data-ficha="${esc(i.v)}"`)));}).join('')||lista([]);
+    cuerpo+=tot([['Total realizado',R.realizado,undefined,true]])
+      +`<p class="note">Es el resultado económico de cada venta. En la pestaña Fiscal la cifra puede ser distinta si alguna pérdida queda aplazada por la regla de los dos meses.</p>`;
+  } else if(k==='dividendos'){
+    titulo='Dividendos cobrados';
+    const g={}; R.divs.forEach(d=>{const o=g[d.valor]=g[d.valor]||{n:0,b:0,r:0,u:''}; o.n++; o.b+=d.bruto; o.r+=d.ret; if(d.fecha>o.u) o.u=d.fecha;});
+    const V=Object.entries(g).sort((a,b)=>(b[1].b-b[1].r)-(a[1].b-a[1].r));
+    cuerpo=lista(V.map(([v,o])=>fila(nom(v),`${o.n} cobro${o.n===1?'':'s'} · último ${fmtD(o.u)} · bruto ${eur(o.b)} − retención ${eur(o.r)}`,`<div class="pos">${eur(o.b-o.r)}</div><div class="d muted">neto</div>`,'',`data-ficha="${esc(v)}"`)))
+      +tot([['Brutos',R.divBruto,''],['Retenciones',R.divRet,''],['Netos cobrados',R.divBruto-R.divRet,'',true]])
+      +`<p class="note">Toca un valor para ver cada cobro con su fecha. En el beneficio total cuentan los brutos; la retención la recuperas o la compensas en la renta.</p>`;
+  } else if(k==='letras'){
+    titulo='Letras del Tesoro';
+    cuerpo=lista([...LT.liq.map(l=>fila(`Letra ${l.tipo==='venta'?'vendida':'cobrada al vencer'} el ${fmtD(l.fecha)}`,`${NUM.format(l.n)} letra${l.n===1?'':'s'} · compradas el ${fmtD(l.fechaCompra)} · pagaste ${eur(l.adq)} · cobraste ${eur(l.transm)}`,v1(l.rend),'','')),
+      ...LT.vivas.map(l=>fila(`Letra viva · vence el ${fmtD(l.venc)}`,`${NUM.format(l.n)} letra${l.n===1?'':'s'} · pagaste ${eur(l.coste)} · vale hoy ${eur(l.valorHoy)}`,v1(l.valorHoy-l.coste),'',''))])
+      +tot([['Cobrado',LT.cobrado],['Acumulado en las vivas',LT.devengado],['Total',LT.cobrado+LT.devengado,undefined,true]]);
+  } else if(k==='total'){
+    titulo='Beneficio total: de dónde sale';
+    cuerpo=lista([fila('Realizado (ventas)','lo ganado o perdido en lo que ya vendiste',v1(R.realizado),'','data-des="realizado"'),
+      fila('Latente','lo que ganas o pierdes en lo que tienes',v1(R.latente),'','data-des="latente"'),
+      fila('Dividendos brutos','antes de retención',v1(R.divBruto),'','data-des="dividendos"'),
+      ...(hayLetras?[fila('Letras del Tesoro','cobrado + acumulado',v1(LT.cobrado+LT.devengado),'','data-des="letras"')]:[])])
+      +tot([['Beneficio total antes de impuestos',R.total,undefined,true]])
+      +`<p class="note">Toca cada línea para ver su detalle. «% s/ compras» = beneficio total ÷ ${eur(R.totalCompras)} invertidos en compras.</p>`;
+  } else if(k==='valor'){
+    titulo='Valor de la cartera';
+    const P=R.posiciones.slice().sort((a,b)=>(isFinite(b.mercado)?b.mercado:b.coste)-(isFinite(a.mercado)?a.mercado:a.coste));
+    cuerpo=lista([...P.map(p=>{const ok=isFinite(p.mercado);
+      return fila(nom(p.valor),ok?`${NUM.format(p.qty)} tít.${oculto?'':' × '+EUR4.format(p.precio)+' €'}${p.fechaPrecio?' · precio del '+fmtD(p.fechaPrecio):''}`:`${NUM.format(p.qty)} tít. · sin precio: cuenta a coste`,`<div>${eur(ok?p.mercado:p.coste)}</div>`,'',`data-ficha="${esc(p.valor)}"`);}),
+      ...(LT.vivas.length?[fila('Letras del Tesoro vivas','valor teórico de hoy',`<div>${eur(LT.valorHoy)}</div>`,'','data-des="letras"')]:[])])
+      +tot([['Total',R.mercado+LT.valorHoy,'',true]]);
+  } else if(k==='rentab'){
+    titulo='Rentabilidad sobre capital medio';
+    cuerpo=tot([['Beneficio total',R.total],['Capital medio invertido',R.capitalMedio,''],['Rentabilidad (beneficio ÷ capital medio)',R.capitalMedio>0?pct(R.total/R.capitalMedio):'—',cls(R.total),true]])
+      +`<p class="note">El capital medio es el dinero que, de media, has tenido invertido desde tu primera compra (${fmtD(R.primera)}). La cifra no está anualizada: para eso mira la TIR.</p>`;
+  } else if(k==='tir'){
+    titulo='TIR anualizada';
+    cuerpo=`<p class="note">Es la rentabilidad anual equivalente teniendo en cuenta cuándo entró y salió cada euro: cada compra cuenta como dinero que sale, cada venta y cada dividendo como dinero que entra, y lo que tienes hoy como si lo vendieras al último precio.</p>`
+      +tot([['Primera compra',fmtD(R.primera),''],['TIR',isFinite(R.tir)?pct(R.tir):'—',cls(R.tir),true]])
+      +`<p class="note">Con menos de un año de historial puede salir muy alta o muy baja: tómala con cautela.</p>`;
+  } else if(k==='periodo'){
+    titulo='Periodo medio invertido';
+    const V=[...R.ventas.map(v=>({v:v.valor,d:v.diasMedio,c:v.adq,t:'vendido el '+fmtD(v.fecha)})),...R.posiciones.map(p=>({v:p.valor,d:p.diasMedio,c:p.coste,t:'sigues teniéndolo'}))].sort((a,b)=>b.c-a.c);
+    cuerpo=lista(V.map(x=>fila(nom(x.v),`${x.t} · coste ${eur(x.c)}`,`<div>${fmtDays(x.d)}</div>`,'',`data-ficha="${esc(x.v)}"`)))
+      +`<p class="note">Media de días que ha estado invertido cada euro, ponderada por lo que costó cada lote. Lo vendido cuenta hasta la venta y lo que tienes, hasta hoy. Resultado: <b>${fmtDays(R.diasMedio)}</b>.</p>`;
+  }
+  if(!titulo) return;
+  let el=document.getElementById('ficha'); if(!el){ el=document.createElement('div'); el.id='ficha'; document.body.appendChild(el); }
+  el.innerHTML=`<div class="fi-box" role="dialog" aria-modal="true" aria-labelledby="fiT">
+    <div class="fi-head"><div><h2 id="fiT">${titulo}</h2><span class="muted">${store.carteras.length>1?esc(store.activa==='todas'?'Todas las carteras':((carteraDe(store.activa)||{}).nombre||'')):''}</span></div><button class="btn ghost small" type="button" id="fiX">Cerrar</button></div>
+    ${cuerpo}
+  </div>`;
+  mostrarModal(el);
+  el.querySelectorAll('[data-ficha]').forEach(b=>b.onclick=e=>{ e.preventDefault(); abrirFicha(b.dataset.ficha,()=>abrirDesglose(k)); });
+  el.querySelectorAll('[data-des]').forEach(b=>b.onclick=e=>{ e.preventDefault(); abrirDesglose(b.dataset.des); });
+}
+function wireDesgloses(root){
+  root.querySelectorAll('[data-des]').forEach(b=>b.onclick=e=>{ e.preventDefault(); abrirDesglose(b.dataset.des); });
+  root.querySelectorAll('[data-ficha]').forEach(b=>b.onclick=e=>{ e.preventDefault(); abrirFicha(b.dataset.ficha); });
 }
 function panelCerrados(R){
   const abiertos=new Set(R.posiciones.map(p=>p.valor));
@@ -1280,6 +1480,7 @@ function panelCerrados(R){
   if(!cer.length) return '';
   return `<div class="panel"><h2>Valores que ya no tienes</h2><p class="note">Toca uno para ver su ficha: precio, tus compras y ventas, dividendos y resultado.</p><div class="actions">${cer.map(t=>`<button class="btn ghost small" type="button" data-ficha="${esc(t)}">${esc(nombre(t)||t)}</button>`).join('')}</div></div>`;
 }
+document.addEventListener('keydown',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[role="button"][tabindex]'); if(!b||(e.key!=='Enter'&&e.key!==' ')) return; e.preventDefault(); b.click(); });
 function wireFichas(root){ (root||document).querySelectorAll('[data-ficha]').forEach(b=>b.onclick=e=>{ e.preventDefault(); abrirFicha(b.dataset.ficha); }); }
 
 /* =====================================================================================
@@ -1453,7 +1654,7 @@ function cargarJsPDF(){
   if(window.jspdf&&window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
   if(!jspdfP) jspdfP=new Promise((res,rej)=>{const s=document.createElement('script');s.src=JSPDF_URL;s.async=true;
     s.onload=()=>window.jspdf&&window.jspdf.jsPDF?res(window.jspdf.jsPDF):rej(new Error('No se pudo preparar el generador de PDF.'));
-    s.onerror=()=>{jspdfP=null;s.remove();rej(new Error('No se pudo cargar el generador de PDF. Necesitas conexión a internet.'));};
+    s.onerror=()=>{jspdfP=null;s.remove();rej(new Error('No se pudo cargar el generador de PDF. La primera vez necesitas conexión a internet; después queda guardado y funciona sin ella.'));};
     document.head.appendChild(s);});
   return jspdfP;
 }
@@ -2045,7 +2246,7 @@ function renderBanner(){
   }
 }
 
-function kpi(t,v,s,c){return `<div class="kpi"><h3>${t}</h3><div class="v ${c||''}">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;}
+function kpi(t,v,s,c,des){return `<div class="kpi${des?' des-link':''}"${des?` data-des="${des}" role="button" tabindex="0" aria-label="${t}: ver de dónde sale"`:''}><h3>${t}</h3><div class="v ${c||''}">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;}
 
 function renderResumen(R,hoy){
   const el=$('v-resumen');
@@ -2056,6 +2257,7 @@ function renderResumen(R,hoy){
   R.errores.forEach(e=>alerts.push(`<li><b>Revisa:</b> ${esc(e)}</li>`));
   R.ventas.filter(v=>v.noComputable>0.005).forEach(v=>alerts.push(`<li><b>Regla de los dos meses · ${esc(v.valor)}</b> — venta con pérdida del ${fmtD(v.fecha)}: ${NUM.format(v.recompra)} de ${NUM.format(v.qty)} títulos se consideran recomprados. ${eur(v.noComputable)} de pérdida no se pueden computar ahora; se aplicarán automáticamente en el año en que vendas esos títulos.</li>`));
   R.ventas.filter(v=>v.gp<-0.005 && v.ventanaAbierta && v.noComputable < -v.gp-0.005).forEach(v=>alerts.push(`<li><b>Ventana abierta · ${esc(v.valor)}</b> — si compras ${esc(v.valor)} antes del ${fmtD(v.ventanaHasta)}, parte de la pérdida del ${fmtD(v.fecha)} (${eur(-v.gp)}) dejará de ser computable este año.</li>`));
+  if(days(CAL_ISO,hoy)>30) alerts.push(`<li class="info"><b>Calendario de dividendos pendiente de actualizar</b> — sus datos son del ${CAL_FECHA} (hace ${days(CAL_ISO,hoy)} días). Pide una versión nueva de la app con el calendario al día; mientras, compruébalos con tu bróker.</li>`);
   avisosObjetivos().forEach(x=>alerts.push(x));
   avisosConcentracion(R).forEach(x=>alerts.push(x));
   avisosLetras(R,hoy).forEach(x=>alerts.push(x));
@@ -2089,7 +2291,7 @@ function renderResumen(R,hoy){
       <div><span class="k">${oculto?'Resultado':cvLat>=0?'Ganas':'Pierdes'}</span><span class="v ${cls(cvLat)}">${sgn(cvLat)}</span><span class="s ${cls(cvLat)}">${cvCoste?pct(cvLat/cvCoste):'—'}</span></div>
     </div>
     <div class="cv-leg" aria-hidden="true"><span><i style="background:var(--muted)"></i>Lo que pagaste</span><span><i style="background:var(--gain)"></i>Vale hoy (beneficio)</span><span><i style="background:var(--loss)"></i>Vale hoy (pérdida)</span></div>
-    <div class="cv-list">${P.map(p=>{const ok=isFinite(p.mercado);return `<div class="cv-row">
+    <div class="cv-list">${P.map(p=>{const ok=isFinite(p.mercado);return `<div class="cv-row des-link" data-ficha="${esc(p.valor)}" role="button" tabindex="0">
       <span class="num"><b>${esc(p.valor)}</b></span>
       <div class="cv-bars" role="img" aria-label="${esc(p.valor)}: pagaste ${eur(p.coste)}, vale ${ok?eur(p.mercado):'sin precio'}"><div class="t"><div class="f coste" style="width:${(p.coste/cvMax*100).toFixed(1)}%"></div></div><div class="t">${ok?`<div class="f ${p.latente>=0?'g':'p'}" style="width:${(p.mercado/cvMax*100).toFixed(1)}%"></div>`:''}</div></div>
       <span class="val ${cls(p.latente)}">${ok?sgn(p.latente)+'<br>'+pct(p.latente/p.coste):'—'}</span>
@@ -2103,13 +2305,14 @@ function renderResumen(R,hoy){
   el.innerHTML = `
   <div style="display:flex;flex-direction:column;gap:16px">
   <div class="hero">
-    <div><h3>Valor de la cartera</h3><div class="big">${eur(R.mercado+(R.letras?R.letras.valorHoy:0))}</div><div class="muted" style="font-size:.8rem">${R.sinPrecio.length? 'algunos valores a coste, sin precio':'con los precios que has introducido'}</div></div>
-    <div style="text-align:right"><h3>Beneficio total</h3><div class="sub ${cls(R.total)}" style="font-size:1.25rem">${sgn(R.total)}</div><div class="sub ${cls(R.total)}">${pct(pctTotal)} s/ compras</div></div>
+    <div class="des-link" data-des="valor" role="button" tabindex="0" style="border-radius:6px"><h3>Valor de la cartera ›</h3><div class="big">${eur(R.mercado+(R.letras?R.letras.valorHoy:0))}</div><div class="muted" style="font-size:.8rem">${R.sinPrecio.length? 'algunos valores a coste, sin precio':'con los precios que has introducido'}</div></div>
+    <div class="des-link" data-des="total" role="button" tabindex="0" style="text-align:right;border-radius:6px"><h3>Beneficio total ›</h3><div class="sub ${cls(R.total)}" style="font-size:1.25rem">${sgn(R.total)}</div><div class="sub ${cls(R.total)}">${pct(pctTotal)} s/ compras</div></div>
   </div>
   ${cartActual}
   ${panelLetras(R,hoy)}
   ${panelEvolucion()}
   ${panelComparativa(R,hoy)}
+  ${panelAnioAnio(R,hoy)}
   <div class="panel">
       <h2>Ganancias y pérdidas por valor</h2>
       <div class="gl-sum">
@@ -2117,27 +2320,27 @@ function renderResumen(R,hoy){
         <div><span class="k">Pérdidas · ${pierden.length} valor${pierden.length===1?'':'es'}</span><span class="v ${totP<-0.005?'neg':''}">${totP<-0.005?sgn(totP):eur(0)}</span></div>
       </div>
       <div class="dbar-axis" aria-hidden="true"><span></span><div><span>← pérdida</span><span>0</span><span>ganancia →</span></div><span></span></div>
-      <div class="dbars">${filas.map(([v,x,o])=>{const w=(Math.abs(x)/maxAbs*100).toFixed(1);return `<div class="dbar"><span class="num"><b>${esc(v)}</b></span><div class="track" role="img" aria-label="${esc(v)}: ${sgn(x)}"><div class="half l">${x<0?`<div class="fill p" style="width:${w}%"></div>`:''}</div><div class="half r">${x>0?`<div class="fill g" style="width:${w}%"></div>`:''}</div></div><span class="num val ${cls(x)}">${sgn(x)}</span><span class="det">${detalle(o)}</span></div>`;}).join('')}</div>
+      <div class="dbars">${filas.map(([v,x,o])=>{const w=(Math.abs(x)/maxAbs*100).toFixed(1);return `<div class="dbar des-link" data-ficha="${esc(v)}" role="button" tabindex="0"><span class="num"><b>${esc(v)}</b></span><div class="track" role="img" aria-label="${esc(v)}: ${sgn(x)}"><div class="half l">${x<0?`<div class="fill p" style="width:${w}%"></div>`:''}</div><div class="half r">${x>0?`<div class="fill g" style="width:${w}%"></div>`:''}</div></div><span class="num val ${cls(x)}">${sgn(x)}</span><span class="det">${detalle(o)}</span></div>`;}).join('')}</div>
       <p class="note">Resultado de cada valor sumando ventas cerradas, plusvalía o minusvalía latente de lo que sigues teniendo y dividendos brutos. Neto de todos: <b class="${cls(totG+totP)}">${sgn(totG+totP)}</b>.</p>
     </div>
   ${alerts.length?`<ul class="alerts">${alerts.join('')}</ul>`:''}
   <div class="kpis">
-    ${kpi('Latente', sgn(R.latente), R.costeVivo? pct(R.latente/R.costeVivo)+' s/ coste vivo':'', cls(R.latente))}
-    ${kpi('Realizado', sgn(R.realizado), 'ventas cerradas', cls(R.realizado))}
-    ${kpi('Rentab. s/ capital medio', pct(pctCapMedio), 'capital medio '+eur(R.capitalMedio), cls(R.total))}
-    ${kpi('TIR anualizada', isFinite(R.tir)? pct(R.tir):'—', 'con flujos y fechas reales', cls(R.tir))}
-    ${kpi('Periodo medio invertido', fmtDays(R.diasMedio), Math.round(R.diasMedio)+' días, ponderado por coste')}
-    ${kpi('Dividendos netos', eur(R.divBruto-R.divRet), 'brutos '+eur(R.divBruto))}
+    ${kpi('Latente', sgn(R.latente), R.costeVivo? pct(R.latente/R.costeVivo)+' s/ coste vivo':'', cls(R.latente),'latente')}
+    ${kpi('Realizado', sgn(R.realizado), 'ventas cerradas', cls(R.realizado),'realizado')}
+    ${kpi('Rentab. s/ capital medio', pct(pctCapMedio), 'capital medio '+eur(R.capitalMedio), cls(R.total),'rentab')}
+    ${kpi('TIR anualizada', isFinite(R.tir)? pct(R.tir):'—', 'con flujos y fechas reales', cls(R.tir),'tir')}
+    ${kpi('Periodo medio invertido', fmtDays(R.diasMedio), Math.round(R.diasMedio)+' días, ponderado por coste','','periodo')}
+    ${kpi('Dividendos netos', eur(R.divBruto-R.divRet), 'brutos '+eur(R.divBruto),'','dividendos')}
   </div>
   <div class="panel">
       <h2>De dónde sale el beneficio</h2>
       <dl class="rows">
-        <dt>Ganancias y pérdidas realizadas (ventas)</dt><dd class="${cls(R.realizado)}">${sgn(R.realizado)}</dd>
-        <dt>Plusvalía latente (cartera viva)</dt><dd class="${cls(R.latente)}">${sgn(R.latente)}</dd>
-        <dt>Dividendos brutos cobrados</dt><dd class="${cls(R.divBruto)}">${sgn(R.divBruto)}</dd>
-        ${R.letras&&(R.letras.vivas.length||R.letras.liq.length)?`<dt>Letras del Tesoro (cobrado + acumulado)</dt><dd class="${cls(R.letras.cobrado+R.letras.devengado)}">${sgn(R.letras.cobrado+R.letras.devengado)}</dd>`:''}
-        <dt class="total">Beneficio total antes de impuestos</dt><dd class="total ${cls(R.total)}">${sgn(R.total)}</dd>
-        <dt>Retenciones soportadas en dividendos</dt><dd>${eur(R.divRet)}</dd>
+        <dt class="des-link" data-des="realizado" role="button" tabindex="0">Ganancias y pérdidas realizadas (ventas)</dt><dd data-des="realizado" class="des-link ${cls(R.realizado)}">${sgn(R.realizado)}</dd>
+        <dt class="des-link" data-des="latente" role="button" tabindex="0">Plusvalía latente (cartera viva)</dt><dd data-des="latente" class="des-link ${cls(R.latente)}">${sgn(R.latente)}</dd>
+        <dt class="des-link" data-des="dividendos" role="button" tabindex="0">Dividendos brutos cobrados</dt><dd data-des="dividendos" class="des-link ${cls(R.divBruto)}">${sgn(R.divBruto)}</dd>
+        ${R.letras&&(R.letras.vivas.length||R.letras.liq.length)?`<dt class="des-link" data-des="letras" role="button" tabindex="0">Letras del Tesoro (cobrado + acumulado)</dt><dd data-des="letras" class="des-link ${cls(R.letras.cobrado+R.letras.devengado)}">${sgn(R.letras.cobrado+R.letras.devengado)}</dd>`:''}
+        <dt class="total des-link" data-des="total" role="button" tabindex="0">Beneficio total antes de impuestos</dt><dd data-des="total" class="total des-link ${cls(R.total)}">${sgn(R.total)}</dd>
+        <dt class="des-link" data-des="dividendos" role="button" tabindex="0">Retenciones soportadas en dividendos</dt><dd data-des="dividendos" class="des-link">${eur(R.divRet)}</dd>
         <dt>Comisiones pagadas (ya descontadas arriba)</dt><dd>${eur(R.comisiones)}</dd>
         <dt>Total invertido en compras</dt><dd>${eur(R.totalCompras)}</dd>
         <dt>Coste de lo que sigues teniendo</dt><dd>${eur(R.costeVivo)}</dd>
@@ -2154,6 +2357,8 @@ function renderResumen(R,hoy){
   </details>
   </div>`;
   wireEvolucion();
+  wireDesgloses(el);
+  wireFolds();
 }
 
 function renderMovs(R){
@@ -2214,7 +2419,7 @@ function renderMovs(R){
         <label>Importe bruto (€)<input class="numin" id="fBruto" inputmode="decimal" placeholder="115,00" value="${v(m.bruto)}"></label>
         <label>Retención (€)<input class="numin" id="fRet" inputmode="decimal" placeholder="19 % si lo dejas vacío" value="${v(m.retencion)}"></label>
       ` : `
-        <label>Títulos<input class="numin" id="fTit" inputmode="decimal" placeholder="100" value="${v(m.titulos)}"></label>
+        <label>Títulos<input class="numin" id="fTit" inputmode="decimal" placeholder="${esc(m.phTit||'100')}" value="${v(m.titulos)}"></label>
         <label>Precio por acción (€)<input class="numin" id="fPrecio" inputmode="decimal" placeholder="6,85" value="${v(m.precio)}"></label>
         <label>Comisiones y gastos (€)<input class="numin" id="fGastos" inputmode="decimal" placeholder="0,00" value="${v(m.gastos)}"></label>
       `}
@@ -2222,6 +2427,7 @@ function renderMovs(R){
       ${LETRAS.includes(t)&&!editando&&!cartLetras()?`<label class="rad" style="grid-column:1/-1"><input type="checkbox" id="fCartLT" checked> Guardarla en una cartera aparte «Letras del Tesoro» (mismo titular: la renta se calcula junto con tus acciones)</label>`:''}
       <label>ISIN (opcional)<input id="fIsin" autocomplete="off" placeholder="ES0113900J37" value="${esc(m.isin||'')}"></label>
       <label>Nota o motivo (opcional)<input id="fNota" autocomplete="off" placeholder="Por qué compras o vendes, bróker…" value="${esc(m.nota||'')}"></label>
+      ${m.hint&&m.op===t&&!editando?`<p class="hint">${esc(m.hint)}</p>`:''}
       <div class="preview" id="fPrev"></div>
       <div class="err-msg" id="fErr" hidden></div>
       <div class="actions" style="grid-column:1/-1">
@@ -2296,8 +2502,8 @@ function renderMovs(R){
     if(t==='letra_venta'){const n=toNum($('fTit').value),pr=toNum($('fPrecio').value),g=toNum($('fGastos').value)||0; p.textContent=n>0&&pr>0?`Cobras ${eur(n*NOMINAL_LETRA*pr/100-g)} por la venta`:''; return;}
     if(t==='liberadas'||t==='split'){p.textContent='';return;}
     if(t==='derechos'){const b=toNum($('fBruto').value),g=toNum($('fGastos').value)||0;let r=toNum($('fRet').value);if(isNaN(r)&&isFinite(b))r=r2(b*.19);p.textContent=isFinite(b)?`Ganancia patrimonial: ${eur(b-g)} · neto en cuenta: ${eur(b-g-(isFinite(r)?r:0))}`:'';return;}
-    if(t==='dividendo'){const b=toNum($('fBruto').value);let r=toNum($('fRet').value);if(isNaN(r)&&isFinite(b))r=r2(b*.19);p.textContent=isFinite(b)?`Neto cobrado: ${eur(b-(isFinite(r)?r:0))} · retención ${eur(isFinite(r)?r:0)}`:'';}
-    else{const q=toNum($('fTit').value),pr=toNum($('fPrecio').value),g=toNum($('fGastos').value)||0;if(isFinite(q)&&isFinite(pr))p.textContent=t==='compra'?`Coste total: ${eur(q*pr+g)} · coste por acción con gastos: ${EUR4.format((q*pr+g)/q)} €`:`Importe neto de la venta: ${eur(q*pr-g)}`;else p.textContent='';}
+    if(t==='dividendo'){const b=toNum($('fBruto').value);let r=toNum($('fRet').value);if(isNaN(r)&&isFinite(b))r=r2(b*.19);p.textContent=isFinite(b)?`Neto cobrado: ${eur(b-(isFinite(r)?r:0))} · retención ${eur(isFinite(r)?r:0)}${m.qty>0&&!editando?` · ${oculto?'••• €':EUR4.format(b/m.qty)+' €'} brutos por acción`:''}`:'';}
+    else{const q=toNum($('fTit').value),pr=toNum($('fPrecio').value),g=toNum($('fGastos').value)||0;if(isFinite(q)&&isFinite(pr))p.textContent=t==='compra'?`Coste total: ${eur(q*pr+g)} · coste por acción con gastos: ${EUR4.format((q*pr+g)/q)} €`:`Importe neto de la venta: ${eur(q*pr-g)}${m.qty>0&&!editando?(q>m.qty+1e-9?` · ¡tienes solo ${NUM.format(m.qty)} títulos!`:` · te quedarían ${NUM.format(m.qty-q)} títulos`):''}`;else p.textContent='';}
   };
   $('fMov').addEventListener('input',prev); prev();
   $('fMov').onsubmit=e=>{
@@ -2620,7 +2826,7 @@ function cargarXLSX(){
   if(window.XLSX) return Promise.resolve(window.XLSX);
   if(!xlsxP) xlsxP=new Promise((res,rej)=>{const s=document.createElement('script');s.src=XLSX_URL;s.async=true;
     s.onload=()=>window.XLSX?res(window.XLSX):rej(new Error('No se pudo preparar el generador de Excel.'));
-    s.onerror=()=>{xlsxP=null;s.remove();rej(new Error('No se pudo cargar el generador de Excel. Necesitas conexión a internet para crear el archivo.'));};
+    s.onerror=()=>{xlsxP=null;s.remove();rej(new Error('No se pudo cargar el generador de Excel. La primera vez necesitas conexión a internet; después queda guardado y funciona sin ella.'));};
     document.head.appendChild(s);});
   return xlsxP;
 }

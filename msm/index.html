@@ -391,7 +391,7 @@ body.bloqueado .wrap{display:none!important}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = '2.9 · 17/12/2026 · MSM';
+const APP_VERSION = '2.10 · 17/12/2026 · MSM';
 const IBEX35 = [["ACS", "ACS, Actividades de Construcción y Servicios"], ["ANA", "Acciona"], ["ANE", "Acciona Energía"], ["ACX", "Acerinox"], ["AENA", "Aena"], ["AMS", "Amadeus IT Group"], ["MTS", "ArcelorMittal"], ["BBVA", "BBVA (Banco Bilbao Vizcaya Argentaria)"], ["SAB", "Banco Sabadell"], ["SAN", "Banco Santander"], ["BKT", "Bankinter"], ["CABK", "CaixaBank"], ["CLNX", "Cellnex Telecom"], ["ENG", "Enagás"], ["ELE", "Endesa"], ["FER", "Ferrovial"], ["FDR", "Fluidra"], ["GRF", "Grifols"], ["IAG", "IAG (International Airlines Group)"], ["IBE", "Iberdrola"], ["ITX", "Inditex"], ["IDR", "Indra Sistemas"], ["COL", "Inmobiliaria Colonial"], ["ROVI", "Laboratorios Farmacéuticos Rovi"], ["LOG", "Logista"], ["MAP", "Mapfre"], ["MRL", "Merlin Properties"], ["NTGY", "Naturgy Energy"], ["PUIG", "Puig Brands"], ["RED", "Redeia (Red Eléctrica)"], ["REP", "Repsol"], ["SCYR", "Sacyr"], ["SLR", "Solaria Energía y Medio Ambiente"], ["TEF", "Telefónica"], ["UNI", "Unicaja Banco"]];
 /* Resto del Mercado Continuo con precio en Google Finance (comprobado el 26/10/2026). No incluye BME Growth ni
    empresas suspendidas o sin datos en Google (Urbar, Minerales y Productos Derivados, Digi, Cleop, Nyesa, Urbas, CAM). */
@@ -473,15 +473,29 @@ function infoMov(x,vt){
   return {imp,det,res};
 }
 
-/* ---------- Calendario de dividendos (datos recopilados el 18/10/2026) ---------- */
-const CAL_FECHA='18/10/2026';
+/* ---------- Calendario de dividendos (datos recopilados el 17/12/2026) ----------
+   «confirmado»: importe y fechas anunciados por la empresa (o publicados con fecha por varias fuentes).
+   «estimado»: mes habitual según calendarios de analistas; la empresa aún no lo ha anunciado. */
+const CAL_FECHA='17/12/2026', CAL_ISO='2026-12-17';
 const CAL_BASE=[
-  {id:'b-san-2611',t:'SAN',ex:'2026-10-29',pago:'2026-11-02',imp:0.127,estado:'confirmado',fuente:'Banco Santander, comunicado del 29/09/2026'},
-  {id:'b-itx-2611',t:'ITX',ex:'',pago:'2026-11-02',imp:0.875,estado:'confirmado',fuente:'Calendarios de Bankinter y Mundodividendos (oct. 2026)'},
-  {id:'b-mts-2612',t:'MTS',ex:'2026-11-12',pago:'2026-12-02',imp:0.13,estado:'confirmado',nota:'importe orientativo: ArcelorMittal fija el dividendo en dólares',fuente:'StockEvents (oct. 2026)'},
-  ...[['CABK'],['CLNX'],['IAG'],['MAP'],['MRL'],['NTGY']].map(([t])=>({id:'b-'+t.toLowerCase()+'-2611',t,mes:'2026-11',estado:'estimado',fuente:'Calendario habitual (Bankinter, oct. 2026)'})),
-  ...[['ENG'],['FER','habitualmente dividendo flexible (scrip)'],['BKT'],['SAB'],['TEF']].map(([t,n])=>({id:'b-'+t.toLowerCase()+'-2612',t,mes:'2026-12',estado:'estimado',nota:n||'',fuente:'Calendario habitual (Bankinter y Mundodividendos, oct. 2026)'})),
-  ...[['ACS','habitualmente dividendo flexible (scrip)'],['AMS'],['ELE'],['IBE','habitualmente dividendo flexible (scrip)'],['REP'],['SCYR']].map(([t,n])=>({id:'b-'+t.toLowerCase()+'-2701',t,mes:'2027-01',estado:'estimado',nota:n||'',fuente:'Calendario habitual (Bankinter, oct. 2026)'}))
+  {id:'b-bkt-2612',t:'BKT',ex:'2026-11-30',pago:'2026-12-02',imp:0.338,estado:'confirmado',fuente:'OCU, dividendos de diciembre 2026 (01/12/2026)'},
+  {id:'b-mts-2612',t:'MTS',ex:'2026-11-12',pago:'2026-12-02',imp:0.134,estado:'confirmado',nota:'importe orientativo: ArcelorMittal fija el dividendo en dólares',fuente:'OCU, dividendos de diciembre 2026 (01/12/2026)'},
+  {id:'b-grf-2612',t:'GRF',ex:'2026-12-02',pago:'2026-12-04',imp:0.15,estado:'confirmado',nota:'acciones clase A',fuente:'OCU, dividendos de diciembre 2026 (01/12/2026)'},
+  {id:'b-iag-2612',t:'IAG',ex:'2026-12-03',pago:'2026-12-07',imp:0.053,estado:'confirmado',fuente:'OCU, dividendos de diciembre 2026 (01/12/2026)'},
+  {id:'b-fdr-2612',t:'FDR',ex:'2026-12-08',pago:'2026-12-10',imp:0.33,estado:'confirmado',fuente:'OCU, dividendos de diciembre 2026 (01/12/2026)'},
+  {id:'b-mrl-2612',t:'MRL',ex:'2026-11-20',pago:'2026-12-10',imp:0.2,estado:'confirmado',fuente:'OCU, dividendos de diciembre 2026 (01/12/2026)'},
+  {id:'b-eng-2612',t:'ENG',ex:'2026-12-14',pago:'2026-12-16',imp:0.4,estado:'confirmado',fuente:'OCU (01/12/2026) y La Bolsa para Principiantes (14/12/2026)'},
+  {id:'b-uni-2612',t:'UNI',ex:'2026-12-15',pago:'2026-12-17',imp:0.064,estado:'confirmado',fuente:'La Bolsa para Principiantes (14/12/2026) y Bankinter (dic. 2026)'},
+  {id:'b-sab-2612',t:'SAB',ex:'2026-12-24',pago:'2026-12-29',imp:0.07,estado:'confirmado',nota:'OCU indicaba la fecha ex-dividendo como pendiente de confirmar',fuente:'OCU (01/12/2026), La Bolsa para Principiantes (14/12/2026), Bankinter'},
+  {id:'b-red-2701',t:'RED',ex:'2027-01-05',pago:'2027-01-07',imp:0.204,estado:'confirmado',fuente:'Estrategias de Inversión y La Bolsa para Principiantes (dic. 2026)'},
+  {id:'b-ele-2701',t:'ELE',ex:'2027-01-08',pago:'2027-01-12',imp:0.5,estado:'confirmado',fuente:'Estrategias de Inversión, La Bolsa para Principiantes y Bankinter (dic. 2026)'},
+  {id:'b-rep-2701',t:'REP',ex:'2027-01-12',pago:'2027-01-14',imp:0.56,estado:'confirmado',fuente:'Estrategias de Inversión y La Bolsa para Principiantes (dic. 2026); Capital Madrid (16/12/2026)'},
+  {id:'b-ibe-2702',t:'IBE',ex:'2027-01-12',pago:'2027-02-01',imp:0.275,estado:'confirmado',nota:'Iberdrola Retribución Flexible (scrip): el número de derechos por acción nueva se comunica el 08/01/2027',fuente:'Iberdrola, web de accionistas (dic. 2026)'},
+  {id:'b-scyr-2701',t:'SCYR',mes:'2027-01',imp:0.05,estado:'estimado',nota:'importe publicado, día por fijar',fuente:'La Bolsa para Principiantes (12/12/2026)'},
+  ...[['ACS','habitualmente dividendo flexible (scrip)'],['AMS']].map(([t,n])=>({id:'b-'+t.toLowerCase()+'-2701',t,mes:'2027-01',estado:'estimado',nota:n||'',fuente:'Calendario de Bankinter (dic. 2026)'})),
+  {id:'b-cabk-2704',t:'CABK',mes:'2027-04',estado:'estimado',nota:'dividendo complementario, importe por fijar',fuente:'La Bolsa para Principiantes (12/12/2026)'},
+  {id:'b-aena-2704',t:'AENA',mes:'2027-04',estado:'estimado',fuente:'Calendario de Bankinter (dic. 2026)'},
+  {id:'b-tef-2706',t:'TEF',mes:'2027-06',imp:0.15,estado:'estimado',nota:'pago único anunciado para el ejercicio 2026; fecha exacta por fijar',fuente:'La Bolsa para Principiantes (12/12/2026)'}
 ];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function fechaClave(d){ return d.ex||d.pago||(d.mes?d.mes+'-15':''); }
@@ -499,7 +513,7 @@ function proximosDividendos(hoy,dias){
   return calendario().filter(d=>{const f=fechaClave(d); const fin=d.mes&&!d.ex&&!d.pago? d.mes+'-31':f; return fin>=hoy && f<=lim;});
 }
 let calForm=false;
-let fold={div:false,acc:true,obj:true,prev:true}; try{ fold=Object.assign(fold,JSON.parse(localStorage.getItem('cartera-plegado')||'{}')); }catch(e){}
+let fold={div:false,acc:true,obj:true,prev:true,anio:true}; try{ fold=Object.assign(fold,JSON.parse(localStorage.getItem('cartera-plegado')||'{}')); }catch(e){}
 function wireFolds(){ document.querySelectorAll('details[data-fold]').forEach(d=>d.addEventListener('toggle',()=>{ fold[d.dataset.fold]=d.open; try{localStorage.setItem('cartera-plegado',JSON.stringify(fold));}catch(e){} })); }
 
 /* ---------- Historial del valor de cada cartera (para la gráfica de evolución) ---------- */
@@ -965,6 +979,65 @@ function panelComparativa(R,hoy){
       <li>Tus valores sin precio actual cuentan a coste. Comisiones incluidas en tu lado; en el del índice no se añaden comisiones.</li>
     </ul></details>
   </div>`;
+}
+/* =====================================================================================
+   v2.10 · Rentabilidad año a año frente al IBEX 35
+   Para cada año natural: valor a 31/12 del año anterior (cierres semanales de tu hoja), compras y ventas del
+   año, y valor a 31/12 (o hoy). Rentabilidad por el método de Dietz modificado, que pondera cada compra o
+   venta por el tiempo que estuvo invertida. El IBEX recibe los mismos euros en las mismas fechas.
+   ===================================================================================== */
+function anioAnio(R,hoy){
+  const acc=R.ord.filter(m=>!esLetra(m));
+  if(!acc.some(m=>m.tipo==='compra')) return [];
+  const y0=+R.primera.slice(0,4), yH=+hoy.slice(0,4), out=[];
+  const tick=[...new Set(acc.map(m=>m.valor))];
+  for(let y=y0;y<=yH;y++){
+    const ini=`${y}-01-01`, finD=y===yH?hoy:`${y}-12-31`, sig=`${y+1}-01-01`, cierreAnt=`${y-1}-12-31`;
+    const T=Math.max(1,days(ini,finD)+1);
+    const faltan=new Set();
+    const valorEn=(desde,precioDe)=>tick.reduce((s,t)=>{ const q=titulosEn(acc,t,desde); if(q<=1e-9) return s; const p=precioDe(t); if(!(p>0)){ faltan.add(t); return s; } return s+q*p; },0);
+    const V0=y===y0?0:valorEn(ini,t=>cierreValor(t,cierreAnt));
+    const V1=valorEn(sig,t=>{ if(y===yH){ const x=state.precios[t]; return x&&x.p>0?x.p:NaN; } return cierreValor(t,finD); });
+    let C=0,S=0,W=0,D=0,u=0,idxOk=indice.h.length>0, i0=NaN;
+    if(idxOk){ i0=y===y0?NaN:cierreEn(cierreAnt); if(y!==y0){ if(i0>0) u=V0/i0; else idxOk=false; } }
+    acc.forEach(m=>{ if(m.fecha<ini||m.fecha>finD) return;
+      const w=(days(m.fecha,finD)+1)/T;
+      let f=0;
+      if(m.tipo==='compra'){ f=m.titulos*m.precio+(m.gastos||0); C+=f; }
+      else if(m.tipo==='venta'){ f=-(m.titulos*m.precio-(m.gastos||0)); S-=f; }
+      else if(m.tipo==='derechos'){ f=-((m.bruto||0)-(m.gastos||0)); S-=f; }
+      else if(m.tipo==='dividendo'){ D+=m.bruto||0; return; }
+      else return;
+      W+=w*f;
+      if(idxOk){ const c=cierreEn(m.fecha); if(c>0) u+=f/c; else idxOk=false; }
+    });
+    const base=V0+W;
+    const g=V1-V0-C+S;
+    let iE=NaN; if(idxOk){ iE=y===yH?precioIndiceHoy().p:cierreEn(finD); if(!(iE>0)) idxOk=false; }
+    const gI=idxOk?u*iE-V0-C+S:NaN;
+    out.push({y,enCurso:y===yH,desde:y===y0?R.primera:ini,hasta:finD,V0,V1,C,S,D,g,p:base>0.005?g/base:NaN,gI,pI:idxOk&&base>0.005?gI/base:NaN,base,faltan:[...faltan]});
+  }
+  return out.reverse();
+}
+function panelAnioAnio(R,hoy){
+  const A=anioAnio(R,hoy); if(!A.length) return '';
+  const algunFalta=A.some(a=>a.faltan.length);
+  const fila=a=>{ const ok=!a.faltan.length; const dif=ok&&isFinite(a.pI)?a.p-a.pI:NaN;
+    const chip=isFinite(dif)?`<span class="chip ${oculto?'':dif>=0?'gan':'per'}">${oculto?'•••':(dif>=0?'+':'')+NUM.format(Math.round(dif*1000)/10)+' pts'}</span>`:'';
+    const sub=ok?`inicio ${eur(a.V0)} · compras ${eur(a.C)} · ventas ${eur(a.S)} · final ${eur(a.V1)}${a.D>0.005?`<br>dividendos ${eur(a.D)} brutos (aparte)`:''}<br>${isFinite(a.pI)?`IBEX con los mismos euros: <span class="${cls(a.gI)}">${sgn(a.gI)} (${pct(a.pI)})</span>`:'sin datos del IBEX para este año'}`:`faltan precios de ${a.faltan.map(esc).join(', ')} para este año`;
+    return `<div class="mk-row"><div class="nm"><span class="full">${a.y}${a.enCurso?' <span class="chip">en curso</span>':''}</span><small style="white-space:normal">${sub}</small></div>
+      <div class="px">${ok?`<div class="${cls(a.g)}">${sgn(a.g)}</div><div class="d ${cls(a.g)}">${pct(a.p)}</div>${chip?`<div style="margin-top:4px">${chip}</div>`:''}`:'<div class="muted">—</div>'}</div><span></span></div>`; };
+  return `<details class="panel" data-fold="anio"${fold.anio?' open':''}><summary><span class="fold-t">Rentabilidad año a año</span><span class="fold-s">frente al IBEX 35</span></summary>
+    <div class="mk-list" style="margin-top:10px">${A.map(fila).join('')}</div>
+    <p class="note">Cada año cuenta lo que ha variado tu cartera de acciones (precio, ventas y venta de derechos, con comisiones), sin dividendos, para compararlo de forma justa con el IBEX, que tampoco los incluye. La etiqueta de la derecha es la diferencia en puntos: en verde, mejor que el IBEX.</p>
+    <details><summary class="note"><b>Cómo se calcula</b></summary><ul class="note-list">
+      <li>Valor al empezar el año: tus títulos al 31/12 anterior por el último cierre semanal disponible de esa fecha (columnas de histórico de tu hoja de Google). Al acabar: igual a 31/12 o, en el año en curso, con el último precio.</li>
+      <li>Porcentaje por el método de Dietz modificado: el resultado del año entre el capital medio que tuviste invertido, ponderando cada compra y venta por los días que quedaban de año.</li>
+      <li>IBEX: ${IDX_NOMBRE}. Se compra con el valor de tu cartera al empezar el año y con cada compra, y se vende con cada venta, en las mismas fechas.</li>
+      <li>No incluye Letras del Tesoro. Al usar cierres semanales, el valor a 31/12 puede ser el de unos días antes.</li>
+      ${algunFalta?'<li>Si faltan precios de algún valor, comprueba que tu hoja tiene su histórico semanal desde esa fecha.</li>':''}
+    </ul></details>
+  </details>`;
 }
 function parseFechaCSV(s){ s=String(s||'').trim(); let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m) return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'); m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m?m[1]+'-'+m[2]+'-'+m[3]:''; }
 
@@ -1581,7 +1654,7 @@ function cargarJsPDF(){
   if(window.jspdf&&window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
   if(!jspdfP) jspdfP=new Promise((res,rej)=>{const s=document.createElement('script');s.src=JSPDF_URL;s.async=true;
     s.onload=()=>window.jspdf&&window.jspdf.jsPDF?res(window.jspdf.jsPDF):rej(new Error('No se pudo preparar el generador de PDF.'));
-    s.onerror=()=>{jspdfP=null;s.remove();rej(new Error('No se pudo cargar el generador de PDF. Necesitas conexión a internet.'));};
+    s.onerror=()=>{jspdfP=null;s.remove();rej(new Error('No se pudo cargar el generador de PDF. La primera vez necesitas conexión a internet; después queda guardado y funciona sin ella.'));};
     document.head.appendChild(s);});
   return jspdfP;
 }
@@ -2184,6 +2257,7 @@ function renderResumen(R,hoy){
   R.errores.forEach(e=>alerts.push(`<li><b>Revisa:</b> ${esc(e)}</li>`));
   R.ventas.filter(v=>v.noComputable>0.005).forEach(v=>alerts.push(`<li><b>Regla de los dos meses · ${esc(v.valor)}</b> — venta con pérdida del ${fmtD(v.fecha)}: ${NUM.format(v.recompra)} de ${NUM.format(v.qty)} títulos se consideran recomprados. ${eur(v.noComputable)} de pérdida no se pueden computar ahora; se aplicarán automáticamente en el año en que vendas esos títulos.</li>`));
   R.ventas.filter(v=>v.gp<-0.005 && v.ventanaAbierta && v.noComputable < -v.gp-0.005).forEach(v=>alerts.push(`<li><b>Ventana abierta · ${esc(v.valor)}</b> — si compras ${esc(v.valor)} antes del ${fmtD(v.ventanaHasta)}, parte de la pérdida del ${fmtD(v.fecha)} (${eur(-v.gp)}) dejará de ser computable este año.</li>`));
+  if(days(CAL_ISO,hoy)>30) alerts.push(`<li class="info"><b>Calendario de dividendos pendiente de actualizar</b> — sus datos son del ${CAL_FECHA} (hace ${days(CAL_ISO,hoy)} días). Pide una versión nueva de la app con el calendario al día; mientras, compruébalos con tu bróker.</li>`);
   avisosObjetivos().forEach(x=>alerts.push(x));
   avisosConcentracion(R).forEach(x=>alerts.push(x));
   avisosLetras(R,hoy).forEach(x=>alerts.push(x));
@@ -2238,6 +2312,7 @@ function renderResumen(R,hoy){
   ${panelLetras(R,hoy)}
   ${panelEvolucion()}
   ${panelComparativa(R,hoy)}
+  ${panelAnioAnio(R,hoy)}
   <div class="panel">
       <h2>Ganancias y pérdidas por valor</h2>
       <div class="gl-sum">
@@ -2283,6 +2358,7 @@ function renderResumen(R,hoy){
   </div>`;
   wireEvolucion();
   wireDesgloses(el);
+  wireFolds();
 }
 
 function renderMovs(R){
@@ -2750,7 +2826,7 @@ function cargarXLSX(){
   if(window.XLSX) return Promise.resolve(window.XLSX);
   if(!xlsxP) xlsxP=new Promise((res,rej)=>{const s=document.createElement('script');s.src=XLSX_URL;s.async=true;
     s.onload=()=>window.XLSX?res(window.XLSX):rej(new Error('No se pudo preparar el generador de Excel.'));
-    s.onerror=()=>{xlsxP=null;s.remove();rej(new Error('No se pudo cargar el generador de Excel. Necesitas conexión a internet para crear el archivo.'));};
+    s.onerror=()=>{xlsxP=null;s.remove();rej(new Error('No se pudo cargar el generador de Excel. La primera vez necesitas conexión a internet; después queda guardado y funciona sin ella.'));};
     document.head.appendChild(s);});
   return xlsxP;
 }
