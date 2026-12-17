@@ -315,6 +315,13 @@ body.oculto .pv-bars{filter:blur(7px);pointer-events:none}
 /* v2.4 */
 #ficha{position:fixed;inset:0;z-index:90;background:rgba(10,18,24,.45);display:flex;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:max(16px,env(safe-area-inset-top,0px))}
 #ficha[hidden]{display:none}
+details.sub-fold>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:600;font-size:.88rem;padding:6px 0;border-radius:4px}
+details.sub-fold>summary::-webkit-details-marker{display:none}
+details.sub-fold>summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+details.sub-fold[open]>summary::before{transform:rotate(45deg)}
+details.sub-fold>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details.sub-fold[open]>summary{margin-bottom:8px}
+.fold-s .tot{font-family:var(--f-num);font-size:1rem;font-weight:600}
 .aa-graf svg{display:block;width:100%;height:auto;overflow:visible}
 .aa-graf svg text{font-family:var(--f-num);font-size:10.5px;fill:var(--muted)}
 .aa-graf .aa-lab{font-weight:700;fill:var(--warn);paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;stroke-linejoin:round}
@@ -401,7 +408,7 @@ body.bloqueado .wrap{display:none!important}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = '2.11 · 17/12/2026 · JASZ';
+const APP_VERSION = '2.12 · 17/12/2026 · JASZ';
 const IBEX35 = [["ACS", "ACS, Actividades de Construcción y Servicios"], ["ANA", "Acciona"], ["ANE", "Acciona Energía"], ["ACX", "Acerinox"], ["AENA", "Aena"], ["AMS", "Amadeus IT Group"], ["MTS", "ArcelorMittal"], ["BBVA", "BBVA (Banco Bilbao Vizcaya Argentaria)"], ["SAB", "Banco Sabadell"], ["SAN", "Banco Santander"], ["BKT", "Bankinter"], ["CABK", "CaixaBank"], ["CLNX", "Cellnex Telecom"], ["ENG", "Enagás"], ["ELE", "Endesa"], ["FER", "Ferrovial"], ["FDR", "Fluidra"], ["GRF", "Grifols"], ["IAG", "IAG (International Airlines Group)"], ["IBE", "Iberdrola"], ["ITX", "Inditex"], ["IDR", "Indra Sistemas"], ["COL", "Inmobiliaria Colonial"], ["ROVI", "Laboratorios Farmacéuticos Rovi"], ["LOG", "Logista"], ["MAP", "Mapfre"], ["MRL", "Merlin Properties"], ["NTGY", "Naturgy Energy"], ["PUIG", "Puig Brands"], ["RED", "Redeia (Red Eléctrica)"], ["REP", "Repsol"], ["SCYR", "Sacyr"], ["SLR", "Solaria Energía y Medio Ambiente"], ["TEF", "Telefónica"], ["UNI", "Unicaja Banco"]];
 /* Resto del Mercado Continuo con precio en Google Finance (comprobado el 26/10/2026). No incluye BME Growth ni
    empresas suspendidas o sin datos en Google (Urbar, Minerales y Productos Derivados, Digi, Cleop, Nyesa, Urbas, CAM). */
@@ -1090,9 +1097,10 @@ function panelAnioAnio(R,hoy){
     const sub=ok?`inicio ${eur(a.V0)} · compras ${eur(a.C)} · ventas ${eur(a.S)} · final ${eur(a.V1)}${a.D>0.005?`<br>dividendos ${eur(a.D)} brutos (aparte)`:''}<br>${isFinite(a.pI)?`IBEX con los mismos euros: <span class="${cls(a.gI)}">${sgn(a.gI)} (${pct(a.pI)})</span>`:'sin datos del IBEX para este año'}`:`faltan precios de ${a.faltan.map(esc).join(', ')} para este año`;
     return `<div class="mk-row"><div class="nm"><span class="full">${a.y}${a.enCurso?' <span class="chip">en curso</span>':''}</span><small style="white-space:normal">${sub}</small></div>
       <div class="px">${ok?`<div class="${cls(a.g)}">${sgn(a.g)}</div><div class="d ${cls(a.g)}">${pct(a.p)}</div>${chip?`<div style="margin-top:4px">${chip}</div>`:''}`:'<div class="muted">—</div>'}</div><span></span></div>`; };
-  return `<details class="panel" data-fold="anio"${fold.anio?' open':''}><summary><span class="fold-t">Rentabilidad año a año</span><span class="fold-s">frente al IBEX 35</span></summary>
-    <div style="margin-top:10px">${graficoAnioAnio(A)}</div>
-    <div class="mk-list" style="margin-top:10px">${A.map(fila).join('')}</div>
+  return `<details class="panel fold" data-fold="anio"${fold.anio?' open':''}><summary><span class="fold-t">Rentabilidad año a año</span><span class="fold-s">frente al IBEX 35</span></summary>
+    <div class="fold-b">
+    <div>${graficoAnioAnio(A)}</div>
+    <div class="mk-list">${A.map(fila).join('')}</div>
     <p class="note">Cada año cuenta lo que ha variado tu cartera de acciones (precio, ventas y venta de derechos, con comisiones), sin dividendos, para compararlo de forma justa con el IBEX, que tampoco los incluye. La etiqueta de la derecha es la diferencia en puntos: en verde, mejor que el IBEX.</p>
     <details><summary class="note"><b>Cómo se calcula</b></summary><ul class="note-list">
       <li>Valor al empezar el año: tus títulos al 31/12 anterior por el último cierre semanal disponible de esa fecha (columnas de histórico de tu hoja de Google). Al acabar: igual a 31/12 o, en el año en curso, con el último precio.</li>
@@ -1101,6 +1109,7 @@ function panelAnioAnio(R,hoy){
       <li>No incluye Letras del Tesoro. Al usar cierres semanales, el valor a 31/12 puede ser el de unos días antes.</li>
       ${algunFalta?'<li>Si faltan precios de algún valor, comprueba que tu hoja tiene su histórico semanal desde esa fecha.</li>':''}
     </ul></details>
+    </div>
   </details>`;
 }
 function parseFechaCSV(s){ s=String(s||'').trim(); let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m) return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'); m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m?m[1]+'-'+m[2]+'-'+m[3]:''; }
@@ -2383,9 +2392,11 @@ function renderResumen(R,hoy){
         <div><span class="k">Ganancias · ${ganan.length} valor${ganan.length===1?'':'es'}</span><span class="v pos">${sgn(totG)}</span></div>
         <div><span class="k">Pérdidas · ${pierden.length} valor${pierden.length===1?'':'es'}</span><span class="v ${totP<-0.005?'neg':''}">${totP<-0.005?sgn(totP):eur(0)}</span></div>
       </div>
+      <details class="sub-fold" data-fold="glv"${fold.glv?' open':''}><summary>Ver desglose por valor (${filas.length})</summary>
       <div class="dbar-axis" aria-hidden="true"><span></span><div><span>← pérdida</span><span>0</span><span>ganancia →</span></div><span></span></div>
       <div class="dbars">${filas.map(([v,x,o])=>{const w=(Math.abs(x)/maxAbs*100).toFixed(1);return `<div class="dbar des-link" data-ficha="${esc(v)}" role="button" tabindex="0"><span class="num"><b>${esc(v)}</b></span><div class="track" role="img" aria-label="${esc(v)}: ${sgn(x)}"><div class="half l">${x<0?`<div class="fill p" style="width:${w}%"></div>`:''}</div><div class="half r">${x>0?`<div class="fill g" style="width:${w}%"></div>`:''}</div></div><span class="num val ${cls(x)}">${sgn(x)}</span><span class="det">${detalle(o)}</span></div>`;}).join('')}</div>
       <p class="note">Resultado de cada valor sumando ventas cerradas, plusvalía o minusvalía latente de lo que sigues teniendo y dividendos brutos. Neto de todos: <b class="${cls(totG+totP)}">${sgn(totG+totP)}</b>.</p>
+      </details>
     </div>
   ${alerts.length?`<ul class="alerts">${alerts.join('')}</ul>`:''}
   <div class="kpis">
@@ -2396,8 +2407,9 @@ function renderResumen(R,hoy){
     ${kpi('Periodo medio invertido', fmtDays(R.diasMedio), Math.round(R.diasMedio)+' días, ponderado por coste','','periodo')}
     ${kpi('Dividendos netos', eur(R.divBruto-R.divRet), 'brutos '+eur(R.divBruto),'','dividendos')}
   </div>
-  <div class="panel">
-      <h2>De dónde sale el beneficio</h2>
+  <details class="panel fold" data-fold="ben"${fold.ben?' open':''}>
+      <summary><span class="fold-t">De dónde sale el beneficio</span><span class="fold-s">total <span class="tot ${cls(R.total)}">${sgn(R.total)}</span></span></summary>
+      <div class="fold-b">
       <dl class="rows">
         <dt class="des-link" data-des="realizado" role="button" tabindex="0">Ganancias y pérdidas realizadas (ventas)</dt><dd data-des="realizado" class="des-link ${cls(R.realizado)}">${sgn(R.realizado)}</dd>
         <dt class="des-link" data-des="latente" role="button" tabindex="0">Plusvalía latente (cartera viva)</dt><dd data-des="latente" class="des-link ${cls(R.latente)}">${sgn(R.latente)}</dd>
@@ -2409,7 +2421,8 @@ function renderResumen(R,hoy){
         <dt>Total invertido en compras</dt><dd>${eur(R.totalCompras)}</dd>
         <dt>Coste de lo que sigues teniendo</dt><dd>${eur(R.costeVivo)}</dd>
       </dl>
-    </div>
+      </div>
+    </details>
   <details class="panel"><summary><b>Cómo se calcula cada cifra</b></summary>
     <ul class="note-list">
       <li><b>Beneficio total</b>: ventas (con criterio FIFO y comisiones) + plusvalía latente al precio que introduces + dividendos brutos.</li>
