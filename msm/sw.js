@@ -1,5 +1,5 @@
 // Cartera de Inversiones (MSM): funciona sin conexión. Sube VERSION al publicar cambios.
-const VERSION = 'msm-cartera-v6';
+const VERSION = 'msm-cartera-v7';
 // Librerías de Excel y PDF: se guardan para que funcionen sin conexión.
 const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 const APP = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
@@ -17,7 +17,8 @@ self.addEventListener('fetch', e => {
   if (url.hostname.endsWith('google.com') || url.hostname.endsWith('googleusercontent.com')) return;
   // App: primero la red (para recibir actualizaciones), si no hay conexión, la copia local.
   if (url.origin === self.location.origin) {
-    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(VERSION).then(k => k.put(e.request, c)); return r; })
+    // «no-cache»: pregunta siempre al servidor si hay versión nueva (si no la hay, responde sin descargarla).
+    e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then(r => { if (r.ok) { const c = r.clone(); caches.open(VERSION).then(k => k.put(e.request, c)); } return r; })
       .catch(() => caches.match(e.request).then(r => r || caches.match('./index.html'))));
     return;
   }

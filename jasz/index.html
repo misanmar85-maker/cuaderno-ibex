@@ -408,7 +408,7 @@ body.bloqueado .wrap{display:none!important}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = '2.13 · 21/12/2026 · JASZ';
+const APP_VERSION = '2.14 · 21/12/2026 · JASZ';
 const IBEX35 = [["ACS", "ACS, Actividades de Construcción y Servicios"], ["ANA", "Acciona"], ["ANE", "Acciona Energía"], ["ACX", "Acerinox"], ["AENA", "Aena"], ["AMS", "Amadeus IT Group"], ["MTS", "ArcelorMittal"], ["BBVA", "BBVA (Banco Bilbao Vizcaya Argentaria)"], ["SAB", "Banco Sabadell"], ["SAN", "Banco Santander"], ["BKT", "Bankinter"], ["CABK", "CaixaBank"], ["CLNX", "Cellnex Telecom"], ["ENG", "Enagás"], ["ELE", "Endesa"], ["FER", "Ferrovial"], ["FDR", "Fluidra"], ["GRF", "Grifols"], ["IAG", "IAG (International Airlines Group)"], ["IBE", "Iberdrola"], ["ITX", "Inditex"], ["IDR", "Indra Sistemas"], ["COL", "Inmobiliaria Colonial"], ["ROVI", "Laboratorios Farmacéuticos Rovi"], ["LOG", "Logista"], ["MAP", "Mapfre"], ["MRL", "Merlin Properties"], ["NTGY", "Naturgy Energy"], ["PUIG", "Puig Brands"], ["RED", "Redeia (Red Eléctrica)"], ["REP", "Repsol"], ["SCYR", "Sacyr"], ["SLR", "Solaria Energía y Medio Ambiente"], ["TEF", "Telefónica"], ["UNI", "Unicaja Banco"]];
 /* Resto del Mercado Continuo con precio en Google Finance (comprobado el 26/10/2026). No incluye BME Growth ni
    empresas suspendidas o sin datos en Google (Urbar, Minerales y Productos Derivados, Digi, Cleop, Nyesa, Urbas, CAM). */
@@ -3070,7 +3070,10 @@ function renderCopia(){
     </div>
   </div>
   <p class="note">Cartera de Inversiones <b>v${APP_VERSION}</b> · versión móvil. Funciona sin conexión; solo necesita internet para actualizar precios.</p>
+  <div class="actions"><button class="btn ghost small" type="button" id="bUpd">Buscar actualizaciones</button></div>
+  <p class="note">Comprueba si hay una versión nueva de la app y la carga. No toca tus datos.</p>
   </div>`;
+  $('bUpd').onclick=buscarActualizacion;
   const nombre=ext=>'cartera-inversiones-'+todayStr()+'.'+ext;
   const json=()=>JSON.stringify(Object.assign({app:'cartera-inversiones',exportado:new Date().toISOString()},store),null,1);
   const marcar=()=>{ajustes.ultimaCopia=new Date().toISOString();guardarAjustes();};
@@ -3118,6 +3121,34 @@ $('btnOjo').onclick=()=>{ oculto=!oculto; try{localStorage.setItem('jasz-cartera
 pintarOjo();
 $('fab').onclick=()=>{tab='movimientos';editId=null;prefill=null;borrarId=null;render();window.scrollTo({top:0,behavior:'smooth'});const f=$('fValor');if(f)f.focus();};
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;tab=b.dataset.tab;editId=null;borrarId=null;prefill=null;render();});
+
+/* v2.14 · Buscar actualizaciones: compara la versión publicada con la instalada y, si hay una nueva,
+   la carga. Solo borra las páginas guardadas de la app en la caché; los datos (localStorage) no se tocan. */
+async function buscarActualizacion(){
+  const b=$('bUpd'); if(b){b.disabled=true;b.textContent='Buscando…';}
+  const fin=t=>{toast(t); if(b){b.disabled=false;b.textContent='Buscar actualizaciones';}};
+  let nueva='';
+  try{
+    const r=await fetch('./index.html?comprobar='+Date.now(),{cache:'no-store'});
+    if(!r.ok) throw 0;
+    const m=(await r.text()).match(/const APP_VERSION = '([^']*)'/); nueva=m?m[1]:'';
+  }catch(e){ return fin('Sin conexión: no se puede comprobar ahora.'); }
+  if(!nueva) return fin('No se ha podido comprobar la versión.');
+  const corta=v=>v.split(' · ')[0];
+  if(nueva===APP_VERSION) return fin('Ya tienes la última versión ('+corta(nueva)+').');
+  if(b) b.textContent='Actualizando a la '+corta(nueva)+'…';
+  try{ if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration(); if(reg) await reg.update();} }catch(e){}
+  try{ if(window.caches){
+    const pre=/JASZ$/.test(APP_VERSION)?'jasz-':'msm-';
+    for(const k of (await caches.keys()).filter(k=>k.startsWith(pre))){
+      const c=await caches.open(k);
+      for(const q of await c.keys()){ const u=new URL(q.url); if(u.origin===location.origin && (u.pathname.endsWith('/')||u.pathname.endsWith('.html'))) await c.delete(q); }
+    }
+  } }catch(e){}
+  // Una dirección distinta evita que el navegador sirva la página vieja de su caché.
+  location.replace(location.pathname+'?act='+Date.now());
+}
+if(/[?&]act=/.test(location.search)){ try{history.replaceState(null,'',location.pathname);}catch(e){} setTimeout(()=>toast('App actualizada a la '+APP_VERSION.split(' · ')[0]+'.'),400); }
 
 /* Exponer el motor para pruebas */
 window.__cuaderno={serieEvolucion,calcular,ejemplo,xirr,cuotaAhorro,addMonths,get store(){return store;},get state(){return state;}};
