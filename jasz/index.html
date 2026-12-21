@@ -513,7 +513,7 @@ body.oculto .hero-spark svg{filter:blur(6px)}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = '2.19 · 21/12/2026 · JASZ';
+const APP_VERSION = '2.20 · 21/12/2026 · JASZ';
 const IBEX35 = [["ACS", "ACS, Actividades de Construcción y Servicios"], ["ANA", "Acciona"], ["ANE", "Acciona Energía"], ["ACX", "Acerinox"], ["AENA", "Aena"], ["AMS", "Amadeus IT Group"], ["MTS", "ArcelorMittal"], ["BBVA", "BBVA (Banco Bilbao Vizcaya Argentaria)"], ["SAB", "Banco Sabadell"], ["SAN", "Banco Santander"], ["BKT", "Bankinter"], ["CABK", "CaixaBank"], ["CLNX", "Cellnex Telecom"], ["ENG", "Enagás"], ["ELE", "Endesa"], ["FER", "Ferrovial"], ["FDR", "Fluidra"], ["GRF", "Grifols"], ["IAG", "IAG (International Airlines Group)"], ["IBE", "Iberdrola"], ["ITX", "Inditex"], ["IDR", "Indra Sistemas"], ["COL", "Inmobiliaria Colonial"], ["ROVI", "Laboratorios Farmacéuticos Rovi"], ["LOG", "Logista"], ["MAP", "Mapfre"], ["MRL", "Merlin Properties"], ["NTGY", "Naturgy Energy"], ["PUIG", "Puig Brands"], ["RED", "Redeia (Red Eléctrica)"], ["REP", "Repsol"], ["SCYR", "Sacyr"], ["SLR", "Solaria Energía y Medio Ambiente"], ["TEF", "Telefónica"], ["UNI", "Unicaja Banco"]];
 /* Resto del Mercado Continuo con precio en Google Finance (comprobado el 26/10/2026). No incluye BME Growth ni
    empresas suspendidas o sin datos en Google (Urbar, Minerales y Productos Derivados, Digi, Cleop, Nyesa, Urbas, CAM). */
@@ -2017,6 +2017,142 @@ function opcionesLotesLetras(sel){ const R=calcular(state.movs,state.precios,tod
 function sumarSemanas(f,w){ const d=new Date(parseD(f)+w*7*86400000); return d.toISOString().slice(0,10); }
 
 /* =====================================================================================
+   v2.20 · Pedir Letras en subasta, calendario oficial de subastas, avisos y calculadora
+   La app no se conecta a nada: el calendario viene dentro de la app (lo actualiza cada versión nueva, que llega
+   con «Buscar actualizaciones») y puedes añadir subastas a mano. Una petición NO es un movimiento: no cuenta en
+   la cartera ni en Fiscal hasta que metes el resultado, que se registra como una compra de Letras normal.
+   Fuente del calendario: Tesoro Público, tesoro.es/deuda-publica/subastas/calendario (consultado el 21/12/2026).
+   ===================================================================================== */
+const SUBASTAS_FECHA='21/12/2026';
+const SUBASTAS_OFICIALES=[ // sub = subasta · venc = amortización · lim = último día para pedir por internet (Tesoro) · limBde = en el Banco de España (hasta las 14:00) · emi = emisión
+  {sub:'2027-01-12',plazo:6, venc:'2027-07-09',lim:'2027-01-05',limBde:'2027-01-08',emi:'2027-01-15'},
+  {sub:'2027-01-12',plazo:12,venc:'2028-01-14',lim:'2027-01-05',limBde:'2027-01-08',emi:'2027-01-15'},
+  {sub:'2027-01-19',plazo:3, venc:'2027-04-09',lim:'2027-01-12',limBde:'2027-01-15',emi:'2027-01-22'},
+  {sub:'2027-01-19',plazo:9, venc:'2027-10-08',lim:'2027-01-12',limBde:'2027-01-15',emi:'2027-01-22'}];
+const SEM_PLAZO={3:13,6:26,9:39,12:52};
+const URL_TESORO={cal:'https://www.tesoro.es/deuda-publica/subastas/calendario',res:'https://www.tesoro.es/deuda-publica/subastas/resultado-ultimas-subastas/letras-del-tesoro',
+  compra:'https://www.tesoro.es/web/sedetesoro/w/servicios/compra-y-venta-de-valores',bde:'https://www.bde.es/wbe/es/punto-informacion/contenidos/mercado-primario-de-deuda/proximas-subasta/',
+  cuentas:'https://www.bde.es/wbe/es/punto-informacion/contenidos/gestiones/cuentas-directas/'};
+const DONDE_TXT={tesoro:'por internet en el Tesoro',bde:'en el Banco de España',banco:'en mi banco o bróker'};
+function sumarDias(f,n){ return new Date(parseD(f)+n*86400000).toISOString().slice(0,10); }
+function subastas(){ // oficiales + las que has añadido tú (las tuyas mandan si coinciden fecha y plazo)
+  const mias=(store.subastas||[]).map(s=>Object.assign({mia:true},s)), k=s=>s.sub+'|'+s.plazo, ya=new Set(mias.map(k));
+  return [...SUBASTAS_OFICIALES.filter(s=>!ya.has(k(s))),...mias].sort((a,b)=>(a.sub+String(a.plazo).padStart(2,'0'))<(b.sub+String(b.plazo).padStart(2,'0'))?-1:1); }
+function proximasSubastas(hoy){ return subastas().filter(s=>s.sub>=hoy); }
+function txtSub(s){ return `${fmtD(s.sub)} · ${s.plazo} meses`; }
+function peticionesVista(){ const t=titularActivo(); return (store.peticiones||[]).filter(p=>store.activa==='todas'||!t||p.titular===t).sort((a,b)=>a.sub<b.sub?-1:1); }
+let petBorrar=null;
+function listaPeticiones(){ const P=peticionesVista(), hoy=todayStr(); if(!P.length) return '';
+  const varios=titulares().length>1&&store.activa==='todas';
+  return `<h3 class="rw-h">Pedidas, pendientes de resultado</h3><div class="cards let-cards">${P.map(p=>{ const hecha=p.sub<=hoy;
+    return `<div class="card let-card">
+      <div><b>${NUM.format(p.n)} letra${p.n===1?'':'s'} a ${p.plazo} meses</b> ${hecha?'<span class="chip warn">resultado pendiente</span>':'<span class="chip compra">pedida</span>'}<div class="meta">Subasta del ${fmtD(p.sub)} · ${esc(DONDE_TXT[p.donde]||'')}${varios?' · '+esc(p.titular):''}</div><div class="meta">${p.venc?'Vencimiento previsto '+fmtD(p.venc):'Vencimiento por confirmar'}${p.nota?' · '+esc(p.nota):''}</div></div>
+      <div class="r"><div>${eur(p.n*NOMINAL_LETRA)}</div><div class="meta">nominal</div></div>
+      <div class="full actions" style="justify-content:flex-end">${petBorrar===p.id?`<span class="meta">¿Quitar esta petición?</span><button class="btn danger small" type="button" data-petsi="${esc(p.id)}">Sí, quitar</button><button class="btn ghost small" type="button" data-petno="1">No</button>`:`<button class="btn ghost small" type="button" data-petdel="${esc(p.id)}">No me la adjudicaron · quitar</button><button class="btn small" type="button" data-petres="${esc(p.id)}">Meter resultado</button>`}</div>
+    </div>`; }).join('')}</div>
+    <p class="note">Una petición no cuenta en la cartera ni en Fiscal. Cuando se publique el resultado, pulsa «Meter resultado» y escribe el precio que te adjudicaron: queda registrada como una compra de Letras normal.</p>`; }
+function wirePeticiones(){
+  document.querySelectorAll('[data-petres]').forEach(b=>b.onclick=()=>{ const p=(store.peticiones||[]).find(x=>x.id===b.dataset.petres); if(!p) return;
+    const emi=p.emi||sumarDias(p.sub,3);
+    movAbrir=true; tipoForm='letra'; editId=null; borrarId=null; petBorrar=null; tab='movimientos';
+    prefill={fecha:emi,venc:p.venc||sumarSemanas(emi,SEM_PLAZO[p.plazo]||52),titulos:p.n,nota:'Subasta del '+fmtD(p.sub)+(p.nota?' · '+p.nota:''),op:'letra',pet:p.id,
+      hint:`Resultado de la subasta del ${fmtD(p.sub)} (${p.plazo} meses). Escribe el precio que te adjudicaron y comprueba la fecha de emisión, el vencimiento y el número de letras en el resguardo. Al guardarla, la petición desaparece de pendientes.`};
+    render(); window.scrollTo({top:0,behavior:'smooth'}); });
+  document.querySelectorAll('[data-petdel]').forEach(b=>b.onclick=()=>{ petBorrar=b.dataset.petdel; render(); });
+  document.querySelectorAll('[data-petno]').forEach(b=>b.onclick=()=>{ petBorrar=null; render(); });
+  document.querySelectorAll('[data-petsi]').forEach(b=>b.onclick=()=>{ store.peticiones=(store.peticiones||[]).filter(x=>x.id!==b.dataset.petsi); petBorrar=null; guardar(); render(); toast('Petición quitada'); });
+  document.querySelectorAll('[data-pedir]').forEach(b=>b.onclick=()=>{ movAbrir=true; tipoForm='letra_pedir'; editId=null; prefill=null; borrarId=null; tab='movimientos'; render(); window.scrollTo({top:0,behavior:'smooth'}); });
+}
+function formPedir(){
+  const S=proximasSubastas(todayStr()), t=titularActivo(), T=titulares();
+  return `<form class="mov" id="fPed" novalidate>
+    <label style="grid-column:1/-1">Subasta<select id="pSub">${S.map((s,i)=>`<option value="${i}">${txtSub(s)} · vence ${fmtD(s.venc)}${s.lim?' · pedir por internet hasta el '+fmtD(s.lim):''}${s.mia?' (añadida por ti)':''}</option>`).join('')}<option value="otra" ${S.length?'':'selected'}>Otra subasta (escribo yo las fechas)</option></select></label>
+    <label data-potra ${S.length?'hidden':''}>Fecha de la subasta<input type="date" id="pFecha"></label>
+    <label data-potra ${S.length?'hidden':''}>Plazo<select id="pPlazo">${[3,6,9,12].map(k=>`<option value="${k}" ${k===12?'selected':''}>${k} meses</option>`).join('')}</select></label>
+    <label data-potra ${S.length?'hidden':''}>Vencimiento (si lo sabes)<input type="date" id="pVenc"></label>
+    <label>Número de letras (1.000 € cada una)<input class="numin" id="pN" inputmode="numeric" placeholder="10"></label>
+    <label>Dónde la pides<select id="pDonde">${Object.entries(DONDE_TXT).map(([k,l])=>`<option value="${k}">${l[0].toUpperCase()+l.slice(1)}</option>`).join('')}</select></label>
+    ${!t&&T.length>1?`<label>Para<select id="pTit">${T.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>`:''}
+    <label>Nota (opcional)<input id="pNota" autocomplete="off" placeholder="Reinversión automática, nº de cuenta…"></label>
+    <p class="hint">Apúntala aquí cuando hagas la petición. No es un movimiento: no cuenta en la cartera ni en Fiscal hasta que metas el resultado. Las fechas del calendario son las oficiales del <a href="${URL_TESORO.cal}" target="_blank" rel="noopener">Tesoro Público</a> (consultadas el ${SUBASTAS_FECHA}). En el Banco de España se puede pedir hasta las 14:00 del último día (13:00 en Canarias).</p>
+    <div class="err-msg" id="pErr" hidden></div>
+    <div class="actions" style="grid-column:1/-1"><button class="btn" type="submit">Guardar petición</button></div>
+  </form>${listaPeticiones()}`; }
+function wirePedir(){
+  const f=$('fPed'); if(!f) return; const S=proximasSubastas(todayStr()), sel=$('pSub');
+  sel.onchange=()=>document.querySelectorAll('[data-potra]').forEach(x=>x.hidden=sel.value!=='otra');
+  f.onsubmit=e=>{ e.preventDefault(); const er=$('pErr'), fail=m=>{er.textContent=m;er.hidden=false;};
+    const n=toNum($('pN').value); if(!(n>0)||Math.round(n)!==n) return fail('Indica el número de letras (número entero; cada una son 1.000 €).');
+    let s; if(sel.value==='otra'){ const fe=$('pFecha').value; if(!/^\d{4}-\d{2}-\d{2}$/.test(fe)) return fail('Indica la fecha de la subasta.');
+      const ve=$('pVenc').value; if(ve&&ve<=fe) return fail('El vencimiento tiene que ser posterior a la subasta.');
+      s={sub:fe,plazo:+$('pPlazo').value,venc:ve||''}; } else s=S[+sel.value];
+    const p={id:uid(),sub:s.sub,plazo:s.plazo,venc:s.venc||'',emi:s.emi||'',n,donde:$('pDonde').value,titular:($('pTit')&&$('pTit').value)||titularActivo()||titularPrincipal(),nota:$('pNota').value.trim().slice(0,120),creada:todayStr()};
+    if(demo) empezarSilencioso();
+    store.peticiones=(store.peticiones||[]).concat(p); guardar(); render(); toast('Petición guardada'); };
+}
+function avisosSubastas(R,hoy){ const L=R.letras, P=peticionesVista(), a=[];
+  P.forEach(p=>{ if(p.sub<=hoy) a.push(`<li class="info"><b>Resultado pendiente · Letras a ${p.plazo} meses</b>: la subasta del ${fmtD(p.sub)} ya se celebró. Cuando tengas el resguardo, mete el precio que te adjudicaron. <button class="btn small" type="button" data-petres="${esc(p.id)}">Meter resultado</button></li>`);
+    else if(days(hoy,p.sub)<=7) a.push(`<li class="info"><b>Subasta de Letras el ${fmtD(p.sub)}</b> (en ${days(hoy,p.sub)} día${days(hoy,p.sub)===1?'':'s'}): pediste ${NUM.format(p.n)} letra${p.n===1?'':'s'} a ${p.plazo} meses ${esc(DONDE_TXT[p.donde]||'')}.</li>`); });
+  const usaLetras=(L&&(L.vivas.length||L.liq.length))||P.length; if(!usaLetras) return a;
+  const pedidas=new Set(P.map(p=>p.sub)), g={};
+  subastas().filter(s=>!pedidas.has(s.sub)&&((s.lim&&s.lim>=hoy&&days(hoy,s.lim)<=7)||(!s.lim&&s.sub>=hoy&&days(hoy,s.sub)<=7))).forEach(s=>{ (g[s.sub]=g[s.sub]||[]).push(s); });
+  Object.values(g).forEach(G=>{ const s=G[0], pl=G.map(x=>x.plazo).join(' y ');
+    a.push(`<li class="info"><b>Para pedir Letras a ${pl} meses</b> (subasta del ${fmtD(s.sub)}): ${s.lim?`por internet en el Tesoro hasta el ${fmtD(s.lim)}${s.limBde?` y en el Banco de España hasta el ${fmtD(s.limBde)} a las 14:00`:''}`:'mira el último día para pedir en el calendario oficial'}. <a href="${URL_TESORO.cal}" target="_blank" rel="noopener" style="color:var(--accent)">Calendario oficial</a></li>`); });
+  return a; }
+function infoLetras(){
+  const hoy=todayStr(), S=subastas().filter(s=>s.sub>=sumarDias(hoy,-31)), prox=S.filter(s=>s.sub>=hoy);
+  const opc=[...prox.map((s,i)=>[`s${i}`,`${txtSub(s)} (${days(s.emi||sumarDias(s.sub,3),s.venc)} días)`]),...[3,6,9,12].map(k=>[`p${k}`,`${k} meses aprox. (${SEM_PLAZO[k]*7} días)`])];
+  const fila=s=>`<div class="mk-row"><div class="nm"><span class="full">Subasta ${fmtD(s.sub)} · ${s.plazo} meses${s.sub<hoy?' <span class="muted">(ya celebrada)</span>':''}</span><small style="white-space:normal">${s.venc?'Vence el '+fmtD(s.venc):'Vencimiento por confirmar'} · pedir ${s.lim?'por internet hasta el '+fmtD(s.lim):'(fecha límite sin indicar)'}${s.limBde?', Banco de España hasta el '+fmtD(s.limBde):''}</small></div><div class="px">${s.mia?`<button class="btn ghost small" type="button" data-subdel="${esc(s.id)}">Quitar</button>`:'<span class="muted" style="font-size:.78rem">oficial</span>'}</div><span></span></div>`;
+  return `<details class="sub-fold" data-fold="letinfo"${fold.letinfo?' open':''}><summary>Información y calculadora</summary>
+    <h3 class="rw-h">Próximas subastas</h3>
+    ${S.length?`<div class="mk-list">${S.map(fila).join('')}</div>`:'<p class="note">No hay subastas próximas en la app. Mira el calendario oficial y añádelas a mano si quieres.</p>'}
+    <p class="note">Fechas oficiales del Tesoro Público, consultadas el ${SUBASTAS_FECHA}. De momento solo está publicado enero de 2027; el calendario del año completo suele publicarse en el BOE en enero, y llegará con una versión nueva de la app («Buscar actualizaciones» en Ajustes). En el Banco de España se puede pedir hasta las 14:00 (13:00 en Canarias).</p>
+    <details class="sub-fold" data-fold="submano"${fold.submano?' open':''}><summary>Añadir una subasta a mano</summary>
+      <form class="mov" id="fSub" novalidate>
+        <label>Fecha de la subasta<input type="date" id="sFecha"></label>
+        <label>Plazo<select id="sPlazo">${[3,6,9,12].map(k=>`<option value="${k}">${k} meses</option>`).join('')}</select></label>
+        <label>Vencimiento (si lo sabes)<input type="date" id="sVenc"></label>
+        <label>Último día para pedir (opcional)<input type="date" id="sLim"></label>
+        <div class="err-msg" id="sErr" hidden></div>
+        <div class="actions" style="grid-column:1/-1"><button class="btn small" type="submit">Añadir subasta</button></div>
+      </form></details>
+    <h3 class="rw-h">Calculadora</h3>
+    <form class="mov" id="fCalc" novalidate onsubmit="return false">
+      <label>Subasta o plazo<select id="cPl">${opc.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
+      <label>Número de letras<input class="numin" id="cN" inputmode="numeric" value="1"></label>
+      <label>Precio (% del nominal)<input class="numin" id="cP" inputmode="decimal" placeholder="98,500"></label>
+      <label>o tipo de interés (%)<input class="numin" id="cI" inputmode="decimal" placeholder="2,100"></label>
+      <div class="preview" id="cOut" style="grid-column:1/-1"></div>
+    </form>
+    <p class="note">El Tesoro publica el resultado de cada subasta como precio y tipo de interés medios (<a href="${URL_TESORO.res}" target="_blank" rel="noopener">últimos resultados</a>). Su tipo de interés es simple, en base 360: precio = 100 / (1 + días/360 × tipo) (Orden ECM/2/2026, art. 14). La TAE es la que usa la app en tus letras: (nominal / pagado)^(365/días) − 1. Si pides sin indicar precio (petición no competitiva), te adjudican al precio medio de la subasta.</p>
+    <h3 class="rw-h">Lo básico</h3>
+    <ul class="note" style="margin:0;padding-left:18px">
+      <li>Plazos de 3, 6, 9 y 12 meses. Se compran en subasta, desde 1.000 € y en múltiplos de 1.000 €.</li>
+      <li>Pagas menos de 1.000 € por letra y al vencer cobras 1.000 €: la diferencia es el rendimiento.</li>
+      <li>No tienen retención. El rendimiento tributa en la base del ahorro del año en que vencen o las vendes (pestaña Fiscal).</li>
+      <li>Puedes pedirlas por internet en el Tesoro, en el Banco de España (cuenta directa) o en tu banco o bróker.</li>
+    </ul>
+    <p class="note">Enlaces oficiales: <a href="${URL_TESORO.cal}" target="_blank" rel="noopener">Calendario de subastas</a> · <a href="${URL_TESORO.compra}" target="_blank" rel="noopener">Comprar por internet (Tesoro)</a> · <a href="${URL_TESORO.bde}" target="_blank" rel="noopener">Próximas subastas (Banco de España)</a> · <a href="${URL_TESORO.cuentas}" target="_blank" rel="noopener">Cuentas directas (Banco de España)</a></p>
+  </details>`; }
+function wireInfoLetras(){
+  const f=$('fSub'); if(f) f.onsubmit=e=>{ e.preventDefault(); const er=$('sErr'), fail=m=>{er.textContent=m;er.hidden=false;};
+    const fe=$('sFecha').value, ve=$('sVenc').value, li=$('sLim').value; if(!/^\d{4}-\d{2}-\d{2}$/.test(fe)) return fail('Indica la fecha de la subasta.');
+    if(ve&&ve<=fe) return fail('El vencimiento tiene que ser posterior a la subasta.'); if(li&&li>fe) return fail('El último día para pedir no puede ser posterior a la subasta.');
+    if(demo) empezarSilencioso();
+    store.subastas=(store.subastas||[]).concat({id:uid(),sub:fe,plazo:+$('sPlazo').value,venc:ve||'',lim:li||''}); guardar(); render(); toast('Subasta añadida'); };
+  document.querySelectorAll('[data-subdel]').forEach(b=>b.onclick=()=>{ store.subastas=(store.subastas||[]).filter(s=>s.id!==b.dataset.subdel); guardar(); render(); toast('Subasta quitada'); });
+  const cPl=$('cPl'); if(!cPl) return; const prox=proximasSubastas(todayStr());
+  const dias=()=>{ const v=cPl.value; if(v[0]==='s'){ const s=prox[+v.slice(1)]; return days(s.emi||sumarDias(s.sub,3),s.venc); } return SEM_PLAZO[+v.slice(1)]*7; };
+  const out=()=>{ const d=dias(), n=toNum($('cN').value)||0, P=toNum($('cP').value), o=$('cOut');
+    if(!(P>50&&P<100)||!(n>0)||!(d>0)){ o.textContent=n>0?'Escribe un precio (por ejemplo 98,500) o un tipo de interés.':''; return; }
+    const pag=n*NOMINAL_LETRA*P/100, cob=n*NOMINAL_LETRA, i=(100/P-1)*360/d, tae=Math.pow(100/P,365/d)-1;
+    o.innerHTML=`Pagarías <b>${eur(pag)}</b> · cobrarías <b>${eur(cob)}</b> · rendimiento <b>${sgn(cob-pag)}</b><br>Tipo de interés (como lo publica el Tesoro) <b>${PCT.format(i)}</b> · TAE aprox. <b>${PCT.format(tae)}</b> · ${d} días`; };
+  $('cP').oninput=()=>{ $('cI').value=''; out(); };
+  $('cI').oninput=()=>{ const i=toNum($('cI').value)/100, d=dias(); $('cP').value=i>0&&i<1?String((100/(1+d/360*i)).toFixed(3)).replace('.',','):''; out(); };
+  cPl.onchange=()=>{ if($('cI').value) $('cI').oninput(); else out(); }; $('cN').oninput=out;
+}
+
+/* =====================================================================================
    v2.7 · Pestaña Cartera: Acciones | Letras | Todo
    ===================================================================================== */
 let carSeg='todo'; try{ carSeg=localStorage.getItem('jasz-cartera-seg')||'todo'; }catch(e){}
@@ -2043,8 +2179,8 @@ function repartoCartera(R){
 }
 function panelLetrasCartera(R){
   const L=R.letras, hoy=todayStr();
-  const boton='<button class="btn small" type="button" id="btnNuevaLetra">Registrar Letras</button>';
-  if(!L||(!L.vivas.length&&!L.liq.length)) return `<div class="panel"><div class="cv-head"><h2>Letras del Tesoro</h2>${boton}</div><p class="note">Aún no tienes Letras del Tesoro en esta vista. Regístralas con los datos del resguardo del Tesoro: la app calcula el vencimiento, la TAE y lo que cobrarás.</p></div>`;
+  const boton='<span class="actions" style="margin:0"><button class="btn ghost small" type="button" data-pedir="1">Pedir letras</button><button class="btn small" type="button" id="btnNuevaLetra">Registrar Letras</button></span>';
+  if(!L||(!L.vivas.length&&!L.liq.length)) return `<div class="panel"><div class="cv-head"><h2>Letras del Tesoro</h2>${boton}</div><p class="note">Aún no tienes Letras del Tesoro en esta vista. Regístralas con los datos del resguardo del Tesoro: la app calcula el vencimiento, la TAE y lo que cobrarás. Si las acabas de pedir, apúntalo con «Pedir letras» y mete el resultado después de la subasta.</p>${listaPeticiones()}${infoLetras()}</div>`;
   const vivas=L.vivas.map(v=>{ const pasado=Math.min(1,Math.max(0,days(v.fecha,hoy)/Math.max(1,days(v.fecha,v.venc))));
     return `<div class="card let-card">
       <div><b>Vence el ${fmtD(v.venc)}</b>${v.diasRest<=30?' <span class="chip warn">en '+v.diasRest+' días</span>':''}<div class="meta">${NUM.format(v.n)} letra${v.n===1?'':'s'} · compradas el ${fmtD(v.fecha)} a ${EUR40.format(v.mov.precio)} %</div><div class="meta">TAE ${oculto?'•••':PCT.format(v.tae)} · faltan ${v.diasRest} días</div></div>
@@ -2064,6 +2200,7 @@ function panelLetrasCartera(R){
     ${L.vivas.length?`<h3 class="rw-h">Vivas</h3>${L.vivas.length>1?'<div class="actions"><button class="btn ghost small" type="button" data-ics="todas">Añadir todos los vencimientos al calendario</button></div>':''}<p class="note">El evento se crea el día del vencimiento a las 9:00, con aviso ${ICS_AVISO_DIAS} días antes y otro el mismo día.</p><p class="note" id="icsMsg" aria-live="polite"></p><div class="cards let-cards">${vivas}</div>`:'<p class="note">No tienes Letras vivas ahora mismo.</p>'}
     ${L.liq.length?`<h3 class="rw-h">Ya cobradas o vendidas</h3><div class="mk-list">${liq}</div><p class="note">Rendimiento total cobrado: <b class="${cls(L.cobrado)}">${sgn(L.cobrado)}</b>. Cada operación tributa en el año en que venció o se vendió.</p>`:''}
     <p class="note">«Vale hoy» reparte el rendimiento a lo largo del plazo: es un valor teórico, no una cotización. Al vencer, la app da cada letra por cobrada a 1.000 €.</p>
+    ${listaPeticiones()}${infoLetras()}
   </div>`;
 }
 
@@ -2142,7 +2279,10 @@ function normalizar(d){
   const calOcultos=Array.isArray(d.calOcultos)?d.calOcultos:[];
   const objetivos=Array.isArray(d.objetivos)?d.objetivos.filter(o=>o&&o.t&&o.precio>0):[];
   const limites=(d.limites&&typeof d.limites==='object')?d.limites:{};
-  return {v:2,carteras,movs,precios,activa,hist,cal,calOcultos,objetivos,limites};
+  const F=/^\d{4}-\d{2}-\d{2}$/, fe=x=>F.test(x||'')?x:'';
+  const peticiones=Array.isArray(d.peticiones)?d.peticiones.filter(x=>x&&F.test(x.sub||'')&&+x.n>0).map(x=>({id:String(x.id||uid()),sub:x.sub,plazo:+x.plazo||12,venc:fe(x.venc),emi:fe(x.emi),n:+x.n,donde:String(x.donde||'tesoro'),titular:String(x.titular||''),nota:String(x.nota||'').slice(0,120),creada:fe(x.creada)})):[];
+  const subastas=Array.isArray(d.subastas)?d.subastas.filter(x=>x&&F.test(x.sub||'')).map(x=>({id:String(x.id||uid()),sub:x.sub,plazo:+x.plazo||12,venc:fe(x.venc),lim:fe(x.lim)})):[];
+  return {v:2,carteras,movs,precios,activa,hist,cal,calOcultos,objetivos,limites,peticiones,subastas};
 }
 function storeEjemplo(){ const e=ejemplo(); return normalizar({carteras:[{id:'c1',nombre:'Cartera de ejemplo',fiscal:'conjunto'}],movs:e.movs,precios:e.precios}); }
 function carteraDe(id){ return store.carteras.find(c=>c.id===id); }
@@ -2498,6 +2638,7 @@ function render(){
   if(tab==='mercado') renderMercado(R,hoy);
   if(tab==='fiscal') renderFiscal(calcular(movsFiscales(),store.precios,hoy),hoy);
   if(tab==='copia'){ renderCopia(); wireCarteras(); wireImportar(); }
+  wirePeticiones(); wireInfoLetras(); wireFolds();
 }
 
 function renderBanner(){
@@ -2551,6 +2692,7 @@ function renderResumen(R,hoy){
     const ac=avisosConcentracion(R);
     if(ac.length) alerts.push(`<li class="al-fold"><details class="sub-fold" data-fold="conc"${fold.conc?' open':''}><summary>Concentración de la cartera · ${ac.length} aviso${ac.length===1?'':'s'}</summary><ul class="alerts al-sub">${ac.join('')}</ul></details></li>`); }
   avisosLetras(R,hoy).forEach(x=>alerts.push(x));
+  avisosSubastas(R,hoy).forEach(x=>alerts.push(x));
   const proxDiv=proximosDividendos(hoy);
   proxDiv.filter(d=>R.posiciones.some(p=>p.valor===d.t)).forEach(d=>{const p=R.posiciones.find(x=>x.valor===d.t); alerts.push(`<li class="info"><b>Dividendo próximo · ${esc(nombre(d.t)||d.t)}</b> — ${esc(textoFecha(d))}${d.imp?`, ${EUR40.format(d.imp)} €/acción: cobrarías unos ${eur(p.qty*d.imp)} brutos`:''}${d.estado!=='confirmado'?' (estimado)':''}.</li>`);});
   if(proxDiv.length) alerts.push(`<li class="info">${proxDiv.length} empresas del IBEX tienen dividendo previsto en los próximos 3 meses. Míralos en <b>Mercado</b>.</li>`);
@@ -2679,11 +2821,11 @@ function renderMovs(R){
   <div style="display:flex;flex-direction:column;gap:16px">
   <div class="panel">
     <div class="toolbar"><h2>${editando?'Editar movimiento':'Nuevo movimiento'}</h2>
-      ${editando?'':`<div class="seg" role="group" aria-label="Tipo">${['compra','venta','dividendo','letras','otras'].map(k=>`<button type="button" data-tipo="${k}" aria-pressed="${t===k||(k==='otras'&&ESPECIALES.includes(t))||(k==='letras'&&LETRAS.includes(t))}">${k==='otras'?'Otras':k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>`}
+      ${editando?'':`<div class="seg" role="group" aria-label="Tipo">${['compra','venta','dividendo','letras','otras'].map(k=>`<button type="button" data-tipo="${k}" aria-pressed="${t===k||(k==='otras'&&ESPECIALES.includes(t))||(k==='letras'&&(LETRAS.includes(t)||t==='letra_pedir'))}">${k==='otras'?'Otras':k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>`}
     </div>
-    ${LETRAS.includes(t)&&!editando?`<label class="esp-sel">Operación con Letras<select id="fLetOp"><option value="letra" ${t==='letra'?'selected':''}>Compra (subasta del Tesoro)</option><option value="letra_venta" ${t==='letra_venta'?'selected':''}>Venta antes del vencimiento</option></select></label>`:''}
+    ${(LETRAS.includes(t)||t==='letra_pedir')&&!editando?`<label class="esp-sel">Operación con Letras<select id="fLetOp"><option value="letra_pedir" ${t==='letra_pedir'?'selected':''}>Pedir en subasta (pendiente de resultado)</option><option value="letra" ${t==='letra'?'selected':''}>Compra (subasta del Tesoro)</option><option value="letra_venta" ${t==='letra_venta'?'selected':''}>Venta antes del vencimiento</option></select></label>`:''}
     ${ESPECIALES.includes(t)&&!editando?`<label class="esp-sel">Tipo de operación<select id="fEsp">${ESPECIALES.map(k=>`<option value="${k}" ${k===t?'selected':''}>${TIPO_TXT[k]}</option>`).join('')}</select></label>`:''}
-    <form class="mov" id="fMov" novalidate>
+    ${t==='letra_pedir'&&!editando?formPedir():`<form class="mov" id="fMov" novalidate>
       <label>Fecha<input type="date" id="fFecha" required value="${esc(m.fecha||todayStr())}"></label>
       ${LETRAS.includes(t)?'':`<label>Valor (ticker)<input id="fValor" list="valores" required autocomplete="off" placeholder="SAN" value="${esc(m.valor||'')}"></label>`}
       ${t==='letra' ? `
@@ -2731,7 +2873,7 @@ function renderMovs(R){
         <button class="btn" type="submit">${editando?'Guardar cambios':'Añadir '+TIPO_TXT[t].toLowerCase()}</button>
         ${editando?'<button class="btn ghost" type="button" id="fCancel">Cancelar</button>':''}
       </div>
-    </form>
+    </form>`}
   </div>
 
   <div class="toolbar">
@@ -2772,7 +2914,7 @@ function renderMovs(R){
     </tbody></table></div>
   </div>`;
 
-  el.querySelectorAll('[data-tipo]').forEach(b=>b.onclick=()=>{tipoForm=b.dataset.tipo==='otras'?(ESPECIALES.includes(tipoForm)?tipoForm:'liberadas'):b.dataset.tipo==='letras'?(LETRAS.includes(tipoForm)?tipoForm:'letra'):b.dataset.tipo;render();});
+  el.querySelectorAll('[data-tipo]').forEach(b=>b.onclick=()=>{tipoForm=b.dataset.tipo==='otras'?(ESPECIALES.includes(tipoForm)?tipoForm:'liberadas'):b.dataset.tipo==='letras'?(LETRAS.includes(tipoForm)||tipoForm==='letra_pedir'?tipoForm:'letra'):b.dataset.tipo;render();});
   const fe=$('fEsp'); if(fe) fe.onchange=()=>{tipoForm=fe.value;render();};
   const fl=$('fLetOp'); if(fl) fl.onchange=()=>{tipoForm=fl.value;render();};
   const fpz=$('fPlazo'), fvc=$('fVenc'), ffe=$('fFecha');
@@ -2791,6 +2933,7 @@ function renderMovs(R){
       borrarId=null;render();toast('Movimiento eliminado');};
     $('cNo').onclick=()=>{borrarId=null;render();};}
   if(editando) $('fCancel').onclick=()=>{editId=null;render();};
+  if(t==='letra_pedir'&&!editando){ wirePedir(); return; }
 
   const prev=()=>{
     const p=$('fPrev'); if(!p) return;
@@ -2855,7 +2998,8 @@ function renderMovs(R){
     if(LETRAS.includes(t)&&!editando&&$('fCartLT')&&$('fCartLT').checked&&!cartLetras()){ const tt=titularActivo()||titularPrincipal(), p=titularPrincipal();
       const id='c'+uid(); store.carteras.push({id,nombre:'Letras del Tesoro'+(tt===p?'':' · '+tt),fiscal:'conjunto',titular:tt}); fijarTitulares(p); o.cartera=id; store.activa='tit:'+tt; }
     if(editando && !demo){Object.assign(state.movs.find(x=>x.id===editId),o);editId=null;toast('Cambios guardados');}
-    else {const seq=Math.max(0,...store.movs.map(x=>x.seq||0))+1; store.movs.push(Object.assign({id:uid(),seq},o)); toast(TIPO_TXT[t]+' añadida');}
+    else {const seq=Math.max(0,...store.movs.map(x=>x.seq||0))+1; store.movs.push(Object.assign({id:uid(),seq},o)); toast(TIPO_TXT[t]+' añadida');
+      const pet=t==='letra'&&prefill&&prefill.pet; if(pet) store.peticiones=(store.peticiones||[]).filter(x=>x.id!==pet);}
     editId=null; prefill=null;
     guardar(); render();
   };
