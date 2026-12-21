@@ -452,6 +452,10 @@ details.fold>summary:hover,.pl-h:hover{background:transparent}
 .hero-spark:focus-visible{outline:2px solid #fff;outline-offset:3px}
 body.oculto .hero-spark svg{filter:blur(6px)}
 .cv-sum .des-link .k::after{content:' ›';color:var(--accent);font-weight:600}
+/* v2.17 · Avisos de concentración plegables */
+.alerts li.al-fold{padding:6px 12px}
+.al-fold details.sub-fold>summary{color:var(--warn);width:100%}
+.alerts.al-sub li{background:var(--surface);padding:8px 10px;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -487,7 +491,7 @@ body.oculto .hero-spark svg{filter:blur(6px)}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = '2.16 · 21/12/2026 · JASZ';
+const APP_VERSION = '2.17 · 21/12/2026 · JASZ';
 const IBEX35 = [["ACS", "ACS, Actividades de Construcción y Servicios"], ["ANA", "Acciona"], ["ANE", "Acciona Energía"], ["ACX", "Acerinox"], ["AENA", "Aena"], ["AMS", "Amadeus IT Group"], ["MTS", "ArcelorMittal"], ["BBVA", "BBVA (Banco Bilbao Vizcaya Argentaria)"], ["SAB", "Banco Sabadell"], ["SAN", "Banco Santander"], ["BKT", "Bankinter"], ["CABK", "CaixaBank"], ["CLNX", "Cellnex Telecom"], ["ENG", "Enagás"], ["ELE", "Endesa"], ["FER", "Ferrovial"], ["FDR", "Fluidra"], ["GRF", "Grifols"], ["IAG", "IAG (International Airlines Group)"], ["IBE", "Iberdrola"], ["ITX", "Inditex"], ["IDR", "Indra Sistemas"], ["COL", "Inmobiliaria Colonial"], ["ROVI", "Laboratorios Farmacéuticos Rovi"], ["LOG", "Logista"], ["MAP", "Mapfre"], ["MRL", "Merlin Properties"], ["NTGY", "Naturgy Energy"], ["PUIG", "Puig Brands"], ["RED", "Redeia (Red Eléctrica)"], ["REP", "Repsol"], ["SCYR", "Sacyr"], ["SLR", "Solaria Energía y Medio Ambiente"], ["TEF", "Telefónica"], ["UNI", "Unicaja Banco"]];
 /* Resto del Mercado Continuo con precio en Google Finance (comprobado el 26/10/2026). No incluye BME Growth ni
    empresas suspendidas o sin datos en Google (Urbar, Minerales y Productos Derivados, Digi, Cleop, Nyesa, Urbas, CAM). */
@@ -2484,7 +2488,9 @@ function renderResumen(R,hoy){
   R.ventas.filter(v=>v.gp<-0.005 && v.ventanaAbierta && v.noComputable < -v.gp-0.005).forEach(v=>alerts.push(`<li><b>Ventana abierta · ${esc(v.valor)}</b> — si compras ${esc(v.valor)} antes del ${fmtD(v.ventanaHasta)}, parte de la pérdida del ${fmtD(v.fecha)} (${eur(-v.gp)}) dejará de ser computable este año.</li>`));
   if(days(CAL_ISO,hoy)>30) alerts.push(`<li class="info"><b>Calendario de dividendos pendiente de actualizar</b> — sus datos son del ${CAL_FECHA} (hace ${days(CAL_ISO,hoy)} días). Pide una versión nueva de la app con el calendario al día; mientras, compruébalos con tu bróker.</li>`);
   avisosObjetivos().forEach(x=>alerts.push(x));
-  avisosConcentracion(R).forEach(x=>alerts.push(x));
+  { /* v2.17 · Avisos de concentración agrupados en un desplegable (cerrado salvo que lo abras tú) */
+    const ac=avisosConcentracion(R);
+    if(ac.length) alerts.push(`<li class="al-fold"><details class="sub-fold" data-fold="conc"${fold.conc?' open':''}><summary>Concentración de la cartera · ${ac.length} aviso${ac.length===1?'':'s'}</summary><ul class="alerts al-sub">${ac.join('')}</ul></details></li>`); }
   avisosLetras(R,hoy).forEach(x=>alerts.push(x));
   const proxDiv=proximosDividendos(hoy);
   proxDiv.filter(d=>R.posiciones.some(p=>p.valor===d.t)).forEach(d=>{const p=R.posiciones.find(x=>x.valor===d.t); alerts.push(`<li class="info"><b>Dividendo próximo · ${esc(nombre(d.t)||d.t)}</b> — ${esc(textoFecha(d))}${d.imp?`, ${EUR40.format(d.imp)} €/acción: cobrarías unos ${eur(p.qty*d.imp)} brutos`:''}${d.estado!=='confirmado'?' (estimado)':''}.</li>`);});
