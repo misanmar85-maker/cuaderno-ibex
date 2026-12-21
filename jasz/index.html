@@ -408,7 +408,7 @@ body.bloqueado .wrap{display:none!important}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = '2.12 · 17/12/2026 · JASZ';
+const APP_VERSION = '2.13 · 21/12/2026 · JASZ';
 const IBEX35 = [["ACS", "ACS, Actividades de Construcción y Servicios"], ["ANA", "Acciona"], ["ANE", "Acciona Energía"], ["ACX", "Acerinox"], ["AENA", "Aena"], ["AMS", "Amadeus IT Group"], ["MTS", "ArcelorMittal"], ["BBVA", "BBVA (Banco Bilbao Vizcaya Argentaria)"], ["SAB", "Banco Sabadell"], ["SAN", "Banco Santander"], ["BKT", "Bankinter"], ["CABK", "CaixaBank"], ["CLNX", "Cellnex Telecom"], ["ENG", "Enagás"], ["ELE", "Endesa"], ["FER", "Ferrovial"], ["FDR", "Fluidra"], ["GRF", "Grifols"], ["IAG", "IAG (International Airlines Group)"], ["IBE", "Iberdrola"], ["ITX", "Inditex"], ["IDR", "Indra Sistemas"], ["COL", "Inmobiliaria Colonial"], ["ROVI", "Laboratorios Farmacéuticos Rovi"], ["LOG", "Logista"], ["MAP", "Mapfre"], ["MRL", "Merlin Properties"], ["NTGY", "Naturgy Energy"], ["PUIG", "Puig Brands"], ["RED", "Redeia (Red Eléctrica)"], ["REP", "Repsol"], ["SCYR", "Sacyr"], ["SLR", "Solaria Energía y Medio Ambiente"], ["TEF", "Telefónica"], ["UNI", "Unicaja Banco"]];
 /* Resto del Mercado Continuo con precio en Google Finance (comprobado el 26/10/2026). No incluye BME Growth ni
    empresas suspendidas o sin datos en Google (Urbar, Minerales y Productos Derivados, Digi, Cleop, Nyesa, Urbas, CAM). */
@@ -482,7 +482,7 @@ function infoMov(x,vt){
   if(x.tipo==='letra'){const nom=x.nominal>0?x.nominal:NOMINAL_LETRA; imp=-(x.titulos*nom*x.precio/100+(x.gastos||0)); det=`${NUM.format(x.titulos)} letra${x.titulos===1?'':'s'} a ${EUR4.format(x.precio)} % · vence ${fmtD(x.venc)} · gastos ${eur(x.gastos||0)}`; res=`<span class="muted">cobrarás ${eur(x.titulos*nom)}</span>`; return {imp,det,res};}
   if(x.tipo==='letra_venta'){const nom=x.nominal>0?x.nominal:NOMINAL_LETRA; imp=x.titulos*nom*x.precio/100-(x.gastos||0); det=`venta anticipada · ${NUM.format(x.titulos)} letra${x.titulos===1?'':'s'} a ${EUR4.format(x.precio)} % · gastos ${eur(x.gastos||0)}`; return {imp,det,res};}
   if(x.tipo==='compra'){imp=-(x.titulos*x.precio+(x.gastos||0)); det=`${NUM.format(x.titulos)} × ${EUR4.format(x.precio)} € · gastos ${eur(x.gastos||0)}`;}
-  else if(x.tipo==='venta'){imp=x.titulos*x.precio-(x.gastos||0); det=`${NUM.format(x.titulos)} × ${EUR4.format(x.precio)} € · gastos ${eur(x.gastos||0)}`; if(vt) res=`<span class="${cls(vt.gp)}">${sgn(vt.gp)}</span>${vt.noComputable>0.005?' <span class="chip warn" title="Regla de los dos meses">2 meses</span>':''}${vt.difInt>0.005?' <span class="chip compra" title="Aplica una pérdida aplazada">aplazada</span>':''}${vt.faltan?' <span class="chip err">Faltan títulos</span>':''}`;}
+  else if(x.tipo==='venta'){imp=x.titulos*x.precio-(x.gastos||0); det=`${NUM.format(x.titulos)} × ${EUR4.format(x.precio)} € · gastos ${eur(x.gastos||0)}`; if(vt) res=`<span class="${cls(vt.gp)}">${sgn(vt.gp)}${vt.adq>0?' ('+pct(vt.gp/vt.adq)+')':''}</span>${vt.noComputable>0.005?' <span class="chip warn" title="Regla de los dos meses">2 meses</span>':''}${vt.difInt>0.005?' <span class="chip compra" title="Aplica una pérdida aplazada">aplazada</span>':''}${vt.faltan?' <span class="chip err">Faltan títulos</span>':''}`;}
   else if(x.tipo==='liberadas'){imp=0; det=`${NUM.format(x.titulos)} acciones recibidas gratis · no tributa al recibirlas`;}
   else if(x.tipo==='derechos'){imp=(x.bruto||0)-(x.gastos||0)-(x.retencion||0); det=`bruto ${eur(x.bruto||0)} · gastos ${eur(x.gastos||0)} · retención ${eur(x.retencion||0)}`; res=`<span class="${cls(x.bruto-(x.gastos||0))}">${sgn((x.bruto||0)-(x.gastos||0))}</span>`;}
   else if(x.tipo==='split'){imp=0; det=`${NUM.format(x.nuevas||0)} acciones nuevas por cada ${NUM.format(x.antiguas||0)} antiguas`;}
@@ -1383,7 +1383,8 @@ function abrirFicha(t,volver){
   if(!movsT.length) return;
   const R=calcular(state.movs,state.precios,hoy);
   const pos=R.posiciones.find(p=>p.valor===t);
-  const real=R.ventas.filter(v=>v.valor===t).reduce((s,v)=>s+v.gp,0)+R.derechos.filter(d=>d.valor===t).reduce((s,d)=>s+d.importe,0);
+  const adqV=R.ventas.filter(v=>v.valor===t).reduce((s,v)=>s+v.adq,0), gpV=R.ventas.filter(v=>v.valor===t).reduce((s,v)=>s+v.gp,0);
+  const real=gpV+R.derechos.filter(d=>d.valor===t).reduce((s,d)=>s+d.importe,0);
   const divs=R.divs.filter(d=>d.valor===t).reduce((s,d)=>s+d.bruto,0);
   const lat=pos&&isFinite(pos.latente)?pos.latente:0;
   const desde=addMonths(movsT[0].fecha,-1);
@@ -1415,7 +1416,7 @@ function abrirFicha(t,volver){
     <div class="cv-sum">
       <div><span class="k">${pos?'Tienes':'Posición'}</span><span class="v">${pos?NUM.format(pos.qty)+' tít.':'cerrada'}</span><span class="s muted">${pos?'medio '+EUR4.format(pos.pm)+' €':''}</span></div>
       <div><span class="k">Latente</span><span class="v ${cls(lat)}">${pos?sgn(lat):'—'}</span><span class="s ${cls(lat)}">${pos&&pos.coste?pct(lat/pos.coste):''}</span></div>
-      <div><span class="k">Total del valor</span><span class="v ${cls(real+divs+lat)}">${sgn(real+divs+lat)}</span><span class="s muted">ventas ${sgn(real)} · div. ${eur(divs)}</span></div>
+      <div><span class="k">Total del valor</span><span class="v ${cls(real+divs+lat)}">${sgn(real+divs+lat)}</span><span class="s muted">ventas ${sgn(real)}${adqV>0?' ('+pct(gpV/adqV)+')':''} · div. ${eur(divs)}</span></div>
     </div>
     <div class="fi-acc">
       <button class="btn small" type="button" data-op="compra">${pos?'Comprar más':'Comprar'}</button>
@@ -1480,7 +1481,7 @@ function abrirDesglose(k){
       +`<p class="note">Valor de mercado (títulos × último precio) menos lo que te costaron, comisiones incluidas, por FIFO. No tributa hasta que vendes.${R.sinPrecio.length?` Sin precio actual: ${R.sinPrecio.map(esc).join(', ')}; no suman aquí.`:''}</p>`;
   } else if(k==='realizado'){
     titulo='Realizado: lo que ganaste o perdiste al vender';
-    const items=[...R.ventas.map(v=>({f:v.fecha,v:v.valor,x:v.gp,
+    const items=[...R.ventas.map(v=>({f:v.fecha,v:v.valor,x:v.gp,c:v.adq,
         t:`${nom(v.valor)} · venta del ${fmtD(v.fecha)}`,
         s:`${NUM.format(v.qty)} tít. · cobraste ${eur(v.transm)} (ya sin comisiones) − te costaron ${eur(v.adq)} (FIFO)${v.noComputable>0.005?' · <span class="chip warn">regla 2 meses</span>':''}`})),
       ...R.derechos.map(d=>({f:d.fecha,v:d.valor,x:d.importe,
@@ -1488,7 +1489,7 @@ function abrirDesglose(k){
         s:`bruto ${eur(d.bruto)}${d.gastos?' − gastos '+eur(d.gastos):''}`}))].sort((a,b)=>b.f.localeCompare(a.f));
     const anios=[...new Set(items.map(i=>i.f.slice(0,4)))];
     cuerpo=anios.map(y=>{const I=items.filter(i=>i.f.startsWith(y)); const s=I.reduce((z,i)=>z+i.x,0);
-      return `<h3 class="rw-h">${y} · <span class="${cls(s)}">${sgn(s)}</span></h3>`+lista(I.map(i=>fila(i.t,i.s,v1(i.x),'',`data-ficha="${esc(i.v)}"`)));}).join('')||lista([]);
+      return `<h3 class="rw-h">${y} · <span class="${cls(s)}">${sgn(s)}</span></h3>`+lista(I.map(i=>fila(i.t,i.s,v1(i.x)+(i.c>0?`<div class="d ${cls(i.x)}">${pct(i.x/i.c)}</div>`:''),'',`data-ficha="${esc(i.v)}"`)));}).join('')||lista([]);
     cuerpo+=tot([['Total realizado',R.realizado,undefined,true]])
       +`<p class="note">Es el resultado económico de cada venta. En la pestaña Fiscal la cifra puede ser distinta si alguna pérdida queda aplazada por la regla de los dos meses.</p>`;
   } else if(k==='dividendos'){
@@ -1894,7 +1895,7 @@ function panelLetrasCartera(R){
       <div class="full meta">Pagaste ${eur(v.coste)} · rendimiento al vencer ${sgn(v.rend)} (tributa en ${v.venc.slice(0,4)})${v.mov.nota?' · '+esc(v.mov.nota):''}</div>
       <div class="full actions" style="justify-content:flex-end"><button class="btn ghost small" type="button" data-ics="${esc(v.valor)}|${esc(v.mov.id)}">Añadir al calendario</button>${/Android/i.test(navigator.userAgent)?`<a class="btn ghost small" href="${googleCalUrl(v)}" target="_blank" rel="noopener">Google Calendar</a>`:''}</div>
     </div>`; }).join('');
-  const liq=L.liq.slice().reverse().map(x=>`<div class="mk-row"><div class="nm"><span class="full">${x.tipo==='venta'?'Vendidas':'Amortizadas'} el ${fmtD(x.fecha)}</span><small style="white-space:normal">${NUM.format(x.n)} letra${x.n===1?'':'s'} compradas el ${fmtD(x.fechaCompra)} · cobrado ${eur(x.transm)} · tributa en ${x.fecha.slice(0,4)}</small></div><div class="px"><div class="${cls(x.rend)}">${sgn(x.rend)}</div></div><span></span></div>`).join('');
+  const liq=L.liq.slice().reverse().map(x=>`<div class="mk-row"><div class="nm"><span class="full">${x.tipo==='venta'?'Vendidas':'Amortizadas'} el ${fmtD(x.fecha)}</span><small style="white-space:normal">${NUM.format(x.n)} letra${x.n===1?'':'s'} compradas el ${fmtD(x.fechaCompra)} · cobrado ${eur(x.transm)} · tributa en ${x.fecha.slice(0,4)}</small></div><div class="px"><div class="${cls(x.rend)}">${sgn(x.rend)}</div>${x.adq>0?`<div class="d ${cls(x.rend)}">${pct(x.rend/x.adq)}</div>`:''}</div><span></span></div>`).join('');
   return `<div class="panel">
     <div class="cv-head"><h2>Letras del Tesoro</h2>${boton}</div>
     <div class="cv-sum">
