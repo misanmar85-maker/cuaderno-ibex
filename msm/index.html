@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cartera de Inversiones</title>
-<meta name="theme-color" content="#1d5c7a">
+<meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Inversiones">
@@ -13,32 +14,37 @@
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 html{-webkit-text-size-adjust:100%}
 :root{padding-top:env(safe-area-inset-top,0px)}
 body{margin:0}
 [hidden]{display:none!important}
-/* Layout: libro de registro de bolsa — cabecera compacta, pestañas, tablas densas con cifras tabulares */
+/* v2.15 · Diseño «Claro y suave»: tarjetas redondeadas, sombras suaves, acento índigo y cifras tabulares en Inter */
 :root{
-  --bg:#f3f5f6; --surface:#ffffff; --sunk:#e8ecee; --line:#d5dbdf;
-  --fg:#16232b; --muted:#5b6a73; --accent:#1d5c7a; --accent-soft:#dbe8ef;
-  --gain:#17774a; --gain-soft:#dcefe4; --loss:#b3261e; --loss-soft:#f7e0dd;
-  --warn:#8a5a00; --warn-soft:#f6ead0;
-  --f-display:"Bricolage Grotesque", "Public Sans", system-ui, sans-serif;
-  --f-body:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-num:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --bg:#f5f7fb; --surface:#ffffff; --sunk:#eef2f7; --line:#e2e8f0;
+  --fg:#0f172a; --muted:#64748b; --accent:#4f46e5; --accent-soft:#e0e7ff;
+  --gain:#047857; --gain-soft:#d1fae5; --loss:#b91c1c; --loss-soft:#fee2e2;
+  --warn:#b45309; --warn-soft:#fef3c7;
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 2px 8px rgba(15,23,42,.06);
+  --hero:linear-gradient(135deg,#4f46e5 0%,#2563eb 55%,#0ea5e9 100%);
+  --r:18px; --r-s:12px;
+  --f-display:"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-body:"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-num:"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#10181d; --surface:#172229; --sunk:#0c1317; --line:#2a3842;
-  --fg:#e3eaee; --muted:#93a3ad; --accent:#7fb8d6; --accent-soft:#1d3442;
-  --gain:#5cc58d; --gain-soft:#163627; --loss:#f08a80; --loss-soft:#3b1d1a;
-  --warn:#e3b660; --warn-soft:#382b12; color-scheme:dark}}
+  --bg:#0b1020; --surface:#131a2e; --sunk:#0f1528; --line:#232c47;
+  --fg:#e5e9f5; --muted:#949db6; --accent:#818cf8; --accent-soft:#262b5e;
+  --gain:#34d399; --gain-soft:#0f3a2c; --loss:#f87171; --loss-soft:#3f1d1d;
+  --warn:#fbbf24; --warn-soft:#3a2c0c;
+  --shadow:none; --hero:linear-gradient(135deg,#3730a3 0%,#1d4ed8 60%,#0369a1 100%); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#10181d; --surface:#172229; --sunk:#0c1317; --line:#2a3842;
-  --fg:#e3eaee; --muted:#93a3ad; --accent:#7fb8d6; --accent-soft:#1d3442;
-  --gain:#5cc58d; --gain-soft:#163627; --loss:#f08a80; --loss-soft:#3b1d1a;
-  --warn:#e3b660; --warn-soft:#382b12; color-scheme:dark}
+  --bg:#0b1020; --surface:#131a2e; --sunk:#0f1528; --line:#232c47;
+  --fg:#e5e9f5; --muted:#949db6; --accent:#818cf8; --accent-soft:#262b5e;
+  --gain:#34d399; --gain-soft:#0f3a2c; --loss:#f87171; --loss-soft:#3f1d1d;
+  --warn:#fbbf24; --warn-soft:#3a2c0c;
+  --shadow:none; --hero:linear-gradient(135deg,#3730a3 0%,#1d4ed8 60%,#0369a1 100%); color-scheme:dark}
 
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5}
@@ -373,6 +379,70 @@ body.bloqueado .wrap{display:none!important}
 .lock-warn{background:var(--warn-soft);color:var(--fg);border-radius:5px;padding:10px 12px;font-size:.85rem;line-height:1.45}
 .lock-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end}
 .lock-form input{font-family:var(--f-num);font-size:1rem;letter-spacing:.15em}
+
+/* ===== v2.15 · Diseño «Claro y suave» (solo aspecto: no cambia cómo se guardan los datos) ===== */
+body{font-feature-settings:"tnum" 1,"cv11" 1;-webkit-font-smoothing:antialiased}
+.num,td.n,th.n,.kpi .v,.hero .big{font-variant-numeric:tabular-nums}
+h1{font-weight:700;letter-spacing:-.025em}
+h1 small{letter-spacing:.02em;text-transform:none;font-size:.82rem;font-weight:500}
+h2{font-weight:650;letter-spacing:-.01em}
+h3{letter-spacing:.03em}
+.panel,.banner,.tbl,.cart-bar,.card,.rw-list{border-radius:var(--r);border-color:transparent;box-shadow:var(--shadow)}
+.panel{padding:18px}
+.kpis,.gl-sum,.cv-sum{border-radius:var(--r-s)}
+.banner.demo{box-shadow:none}
+.hero{background:var(--hero);color:#fff;border:0;border-radius:24px;padding:22px 20px;box-shadow:0 12px 28px rgba(37,99,235,.28)}
+.hero h3,.hero .muted{color:rgba(255,255,255,.82)}
+.hero .big{font-weight:700;letter-spacing:-.03em}
+.hero .sub,.hero .sub.pos,.hero .sub.neg{color:#fff}
+.hero .sub.pos,.hero .sub.neg{display:inline-block;border-radius:999px;padding:3px 11px;background:rgba(255,255,255,.18);margin-top:4px}
+.hero .sub.neg{background:rgba(254,202,202,.28)}
+.hero .des-link:hover,.hero .des-link:focus-visible{background:rgba(255,255,255,.12)}
+.hero .des-link{padding:4px 6px;margin:-4px -6px}
+.kpi .v{font-weight:650}
+.btn{border-radius:12px;padding:9px 16px;transition:filter .15s,background .15s}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.btn.small{border-radius:10px;padding:6px 11px}
+.btn.ghost{background:var(--accent-soft);border-color:transparent}
+input,select{border-radius:10px;padding:10px 11px;background:var(--surface)}
+.seg{border:0;background:var(--sunk);border-radius:12px;padding:3px;gap:2px}
+.seg button{background:transparent;border-radius:9px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.chip{border-radius:999px;padding:2px 9px;letter-spacing:.03em}
+th{background:transparent;border-bottom-color:var(--line)}
+tfoot td{background:var(--sunk)}
+.alerts li,.confirm,.cp{border-radius:12px}
+.toast{border-radius:14px}
+.bar .track,.an-track{border-radius:999px}
+.bar .fill{border-radius:999px}
+nav.tabs{border-bottom:0;background:var(--sunk);border-radius:14px;padding:4px;width:max-content;max-width:100%}
+nav.tabs button{border-bottom:0;border-radius:10px;padding:8px 14px}
+nav.tabs button[aria-selected="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(15,23,42,.1)}
+.fab{border-radius:18px;background:var(--accent);color:#fff;box-shadow:0 10px 24px rgba(79,70,229,.4)}
+details.fold>summary{border-radius:var(--r)}
+details.fold>summary:hover,.pl-h:hover{background:transparent}
+.upd-panel{background:var(--accent-soft);box-shadow:none}
+.upd-panel .cv-head b{font-size:1rem}
+#ficha .panel,#ficha>div{border-radius:22px}
+/* Secciones plegables (v2.15) */
+.pl-h{cursor:pointer;position:relative;padding-right:30px;-webkit-tap-highlight-color:transparent}
+.pl-h::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-30%) rotate(-135deg);transition:transform .15s}
+.pl-cerrado>.pl-h::after{transform:translateY(-70%) rotate(45deg)}
+.pl-h h2:focus-visible,h2.pl-h:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.pl-cerrado{gap:0}
+.pl-cerrado>:not(.pl-h){display:none!important}
+.pl-cerrado>.pl-h :is(.seg,.actions,label,select,button){display:none!important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .panel,:root:not([data-theme="light"]) .tbl,:root:not([data-theme="light"]) .card,:root:not([data-theme="light"]) .cart-bar{border-color:var(--line)}}
+:root[data-theme="dark"] :is(.panel,.tbl,.card,.cart-bar){border-color:var(--line)}
+@media (max-width:700px){
+  nav.tabs{width:auto;border-radius:0;padding:0 max(4px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);box-shadow:none}
+  nav.tabs button,nav.tabs button[aria-selected="true"]{background:none;box-shadow:none;border-radius:0;border-top:0;padding:9px 2px 7px}
+  nav.tabs button[aria-selected="true"] svg{background:var(--accent-soft);border-radius:10px;padding:3px 10px;width:42px;height:28px;margin:-4px 0 -2px}
+  nav.tabs svg{width:22px;height:22px}
+  .panel{padding:16px}
+  .hero{border-radius:22px}
+  .hero .big{font-size:2.2rem}
+}
 </style>
 </head>
 <body>
@@ -408,7 +478,7 @@ body.bloqueado .wrap{display:none!important}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = '2.14 · 21/12/2026 · MSM';
+const APP_VERSION = '2.15 · 21/12/2026 · MSM';
 const IBEX35 = [["ACS", "ACS, Actividades de Construcción y Servicios"], ["ANA", "Acciona"], ["ANE", "Acciona Energía"], ["ACX", "Acerinox"], ["AENA", "Aena"], ["AMS", "Amadeus IT Group"], ["MTS", "ArcelorMittal"], ["BBVA", "BBVA (Banco Bilbao Vizcaya Argentaria)"], ["SAB", "Banco Sabadell"], ["SAN", "Banco Santander"], ["BKT", "Bankinter"], ["CABK", "CaixaBank"], ["CLNX", "Cellnex Telecom"], ["ENG", "Enagás"], ["ELE", "Endesa"], ["FER", "Ferrovial"], ["FDR", "Fluidra"], ["GRF", "Grifols"], ["IAG", "IAG (International Airlines Group)"], ["IBE", "Iberdrola"], ["ITX", "Inditex"], ["IDR", "Indra Sistemas"], ["COL", "Inmobiliaria Colonial"], ["ROVI", "Laboratorios Farmacéuticos Rovi"], ["LOG", "Logista"], ["MAP", "Mapfre"], ["MRL", "Merlin Properties"], ["NTGY", "Naturgy Energy"], ["PUIG", "Puig Brands"], ["RED", "Redeia (Red Eléctrica)"], ["REP", "Repsol"], ["SCYR", "Sacyr"], ["SLR", "Solaria Energía y Medio Ambiente"], ["TEF", "Telefónica"], ["UNI", "Unicaja Banco"]];
 /* Resto del Mercado Continuo con precio en Google Finance (comprobado el 26/10/2026). No incluye BME Growth ni
    empresas suspendidas o sin datos en Google (Urbar, Minerales y Productos Derivados, Digi, Cleop, Nyesa, Urbas, CAM). */
@@ -531,7 +601,36 @@ function proximosDividendos(hoy,dias){
 }
 let calForm=false;
 let fold={div:false,acc:true,obj:true,prev:true,anio:true}; try{ fold=Object.assign(fold,JSON.parse(localStorage.getItem('cartera-plegado')||'{}')); }catch(e){}
-function wireFolds(){ document.querySelectorAll('details[data-fold]').forEach(d=>d.addEventListener('toggle',()=>{ fold[d.dataset.fold]=d.open; try{localStorage.setItem('cartera-plegado',JSON.stringify(fold));}catch(e){} })); }
+function guardarFold(){ try{localStorage.setItem('cartera-plegado',JSON.stringify(fold));}catch(e){} }
+function wireFolds(){ document.querySelectorAll('details[data-fold]').forEach(d=>{ if(d.dataset.fw) return; d.dataset.fw='1'; d.addEventListener('toggle',()=>{ fold[d.dataset.fold]=d.open; if(d.dataset.fold==='plan') fold.planMes=todayStr().slice(0,7); guardarFold(); }); }); }
+/* v2.15 · Planificador fiscal: abierto en diciembre y cerrado el resto del año, salvo que lo hayas abierto o cerrado tú este mismo mes. */
+function planAbierto(){ const m=todayStr().slice(0,7); return fold.planMes===m && typeof fold.plan==='boolean' ? fold.plan : m.slice(5)==='12'; }
+/* v2.15 · Secciones plegables: el título de cada sección listada aquí la abre y la cierra.
+   Solo se recuerda qué está abierto (una preferencia de vista); los datos de la cartera no se tocan. */
+let movAbrir=false;
+const PL_CFG={
+  'v-resumen':[['Evolución de la cartera','p-evo',1],['¿Lo haces mejor que el IBEX','p-ibex',0],['Ganancias y pérdidas por valor','p-glv',0]],
+  'v-movimientos':[['Nuevo movimiento','p-nuevo',0],['Editar movimiento','p-nuevo',0]],
+  'v-cartera':[['Análisis de tu cartera','p-anal',0],['Letras del Tesoro','p-let',()=>state.movs.some(m=>LETRAS.includes(m.tipo))]],
+  'v-fiscal':[['Ejercicio ','f-ej',1],['Simulador','f-sim',0],['Informe fiscal en Excel','f-xls',0],['Ganancias y pérdidas por venta','f-gp',0],['Dividendos (rendimientos','f-div',0],['Estimación de la base del ahorro','f-base',0],['Para copiar en Renta Web','f-rw',0],['Detalle de ventas','f-dv',0],['Detalle de dividendos','f-dd',0]],
+  'v-copia':[['Carteras','a-cart',0],['Importar movimientos','a-imp',0],['Precios automáticos','a-prec',0],['Bloqueo con código','a-lock',0],['Copia de seguridad','a-copia',0],['Restaurar','a-rest',0]]
+};
+function plegables(){
+  Object.keys(PL_CFG).forEach(sec=>{ const root=document.getElementById(sec); if(!root||root.hidden) return;
+    root.querySelectorAll('.panel h2').forEach(h2=>{
+      const p=h2.closest('.panel'); if(!p||p.dataset.pl||p.matches('details')) return;
+      const h=h2.parentElement===p?h2:h2.parentElement; if(h.parentElement!==p) return;
+      const txt=h2.textContent.trim(); const c=PL_CFG[sec].find(x=>txt.startsWith(x[0])); if(!c) return;
+      const k=c[1]; p.dataset.pl=k; h.classList.add('pl-h'); h2.setAttribute('role','button'); h2.tabIndex=0;
+      const set=o=>{ p.classList.toggle('pl-cerrado',!o); h2.setAttribute('aria-expanded',String(o)); };
+      const def=typeof c[2]==='function'?c[2]():!!c[2];
+      set(k==='p-nuevo'&&(editId||prefill||movAbrir) ? true : (typeof fold[k]==='boolean'?fold[k]:def));
+      const tog=()=>{ const o=p.classList.contains('pl-cerrado'); set(o); fold[k]=o; if(k==='p-nuevo') movAbrir=o; guardarFold(); };
+      // Intro y espacio ya los convierte en clic el manejador general de [role=button][tabindex].
+      h.addEventListener('click',e=>{ if(e.target!==h2&&e.target.closest('button,a,input,select,textarea,label')) return; tog(); });
+    });
+  });
+}
 
 /* ---------- Historial del valor de cada cartera (para la gráfica de evolución) ---------- */
 function registrarHistorial(){
@@ -1352,7 +1451,7 @@ function panelPlanificador(R,hoy){
   const perd=sim.filter(s=>s.p.latente<0), gan=sim.filter(s=>s.p.latente>0);
   const fila=s=>`<div class="mk-row"><div class="nm"><span class="full">${esc(nombre(s.p.valor)||s.p.valor)}</span><small style="white-space:normal">${NUM.format(s.p.qty)} tít. a ${EUR4.format(s.p.precio)} € · ${s.p.latente<0?'minusvalía':'plusvalía'} latente <span class="${cls(s.p.latente)}">${sgn(s.p.latente)}</span>${s.noComp>0.005?` · <span class="chip warn">regla 2 meses</span> ${eur(s.noComp)} no computarían`:''}</small></div>
     <div class="px"><div class="${s.difCuota<-0.005?'pos':s.difCuota>0.005?'neg':''}">${s.difCuota<-0.005?'−'+eur(-s.difCuota):s.difCuota>0.005?'+'+eur(s.difCuota):eur(0)}</div><div class="d muted">en cuota</div></div><span></span></div>`;
-  return `<details class="panel fold" data-fold="plan" ${fold.plan!==false?'open':''}>
+  return `<details class="panel fold" data-fold="plan" ${planAbierto()?'open':''}>
     <summary><span class="fold-t">Antes del 31/12/${y}: planificador fiscal</span><span class="fold-s">${days(hoy,fin)} días para cerrar el ejercicio</span></summary>
     <div class="fold-b">
     <div class="cv-sum">
@@ -1867,7 +1966,7 @@ function wireCarSeg(){ document.querySelectorAll('[data-carseg]').forEach(b=>b.o
   document.querySelectorAll('[data-ics]').forEach(b=>b.onclick=()=>{ const R=calcular(state.movs,state.precios,todayStr()); const k=b.dataset.ics;
     const sel=k==='todas'?R.letras.vivas:R.letras.vivas.filter(v=>(v.valor+'|'+v.mov.id)===k); if(!sel.length) return;
     entregarICS(icsTexto(sel), k==='todas'?'vencimientos-letras.ics':'vence-letra-'+sel[0].venc+'.ics'); });
-  const bl=$('btnNuevaLetra'); if(bl) bl.onclick=()=>{ tipoForm='letra'; editId=null; prefill=null; borrarId=null; tab='movimientos'; render(); window.scrollTo({top:0,behavior:'smooth'}); }; }
+  const bl=$('btnNuevaLetra'); if(bl) bl.onclick=()=>{ movAbrir=true; tipoForm='letra'; editId=null; prefill=null; borrarId=null; tab='movimientos'; render(); window.scrollTo({top:0,behavior:'smooth'}); }; }
 function repartoCartera(R){
   const acc=R.mercado, let_=R.letras?R.letras.valorHoy:0, tot=acc+let_;
   if(tot<=0) return '';
@@ -2013,9 +2112,9 @@ function infoFiscal(){
   return `<div class="banner"><p>Cálculo fiscal de: <b>${esc(g.nombre)}</b>${g.indep?' (cartera independiente, calculada por separado)':g.ids.length>1?' — carteras del mismo titular, calculadas juntas (FIFO y regla de los dos meses sobre todas)':''}.${indep.length?' Las carteras independientes ('+indep.map(c=>'«'+esc(c.nombre)+'»').join(', ')+') se calculan aparte: elígelas en el selector de cartera.':''}</p></div>`;
 }
 function panelCarteras(){
-  if(demo) return `<div class="panel" id="carterasPanel" style="margin-bottom:16px"><h2>Carteras</h2><p class="note">Ahora ves datos de ejemplo. Pulsa <b>Empezar con mi cartera</b> (o restaura tu copia) y después podrás crear y nombrar tus carteras aquí.</p><div class="actions"><button class="btn" type="button" data-empezar="1">Empezar con mi cartera</button></div></div>`;
+  if(demo) return `<div class="panel" id="carterasPanel"><h2>Carteras</h2><p class="note">Ahora ves datos de ejemplo. Pulsa <b>Empezar con mi cartera</b> (o restaura tu copia) y después podrás crear y nombrar tus carteras aquí.</p><div class="actions"><button class="btn" type="button" data-empezar="1">Empezar con mi cartera</button></div></div>`;
   const cuenta=id=>store.movs.filter(m=>m.cartera===id).length;
-  return `<div class="panel" id="carterasPanel" style="margin-bottom:16px">
+  return `<div class="panel" id="carterasPanel">
     <h2>Carteras</h2>
     <p class="note">Las carteras del <b>mismo titular</b> se calculan juntas en Fiscal: Hacienda aplica el FIFO y la regla de los dos meses a todas tus acciones, estén en el bróker que estén. Las <b>independientes</b> (por ejemplo, de otra persona) tienen su propio cálculo.</p>
     <div class="cart-list">${store.carteras.map(c=>`<div class="cart-item">
@@ -2812,8 +2911,16 @@ function renderFiscal(R,hoy){
   ${infoFiscal()}
   ${panelPlanificador(R,hoy)}
   ${panelSimulador(R,hoy)}
+  <div class="panel">
   <div class="toolbar"><h2>Ejercicio ${anioFiscal}${enCurso?' <span class="chip warn">en curso</span>':''}</h2>
     <label>Año fiscal<select id="selA">${anios.map(x=>`<option ${x===anioFiscal?'selected':''}>${x}</option>`).join('')}</select></label></div>
+    <dl class="rows">
+      <dt>Saldo de ganancias y pérdidas</dt><dd class="${cls(a.saldoGP)}">${sgn(a.saldoGP)}</dd>
+      <dt>Dividendos brutos</dt><dd>${eur(a.divBruto)}</dd>
+      <dt class="total">${oculto?'Resultado estimado':a.resultado>=0?'A pagar (aprox.)':'A devolver (aprox.)'}</dt><dd class="total ${a.resultado>=0?'neg':'pos'}">${eur(Math.abs(a.resultado))}</dd>
+    </dl>
+    <p class="note">Abre cada apartado de abajo para ver el detalle.</p>
+  </div>
   <div class="panel">
     <div class="cv-head"><h2>Informe fiscal en Excel</h2><span class="chip compra">Todos los años</span></div>
     <p class="note">Un archivo con: <b>resumen fiscal por año</b>, <b>ventas para la renta</b> (valor de transmisión y de adquisición de cada venta), <b>dividendos</b>, <b>cartera actual</b>, <b>todos los movimientos</b> y <b>una pestaña por cada acción</b> con su historial, títulos tras cada operación y resultado.</p>
@@ -2862,6 +2969,7 @@ function renderFiscal(R,hoy){
     <p class="note"><b>Es una estimación orientativa, no tu declaración.</b> Solo tiene en cuenta lo registrado aquí, incluidas las pérdidas de años anteriores que estén registradas (con un plazo de 4 años). No incluye intereses de cuentas, fondos, otras ganancias ni la escala de País Vasco y Navarra. La cifra real depende de toda tu base del ahorro.</p>
   </div>
   ${panelRentaWeb(a,anioFiscal)}
+  <div class="panel">
   <h2>Detalle de ventas</h2>
   <div class="tbl"><table>
     <thead><tr><th>Fecha venta</th><th>Valor</th><th class="n">Títulos</th><th class="n">Valor transmisión</th><th class="n">Valor adquisición</th><th>Fechas de compra (FIFO)</th><th class="n">Ganancia / pérdida</th><th class="n">No computable</th><th class="n">Aplazada que se aplica</th><th class="n">Días medio</th></tr></thead>
@@ -2874,9 +2982,10 @@ function renderFiscal(R,hoy){
       <td class="n">${v.difInt>0.005?`<span class="chip compra" title="${esc(v.difDet.map(x=>NUM.format(x.qty)+' títulos comprados el '+fmtD(x.fecha)).join('; '))}">−${eur(v.difInt)}</span>`:'—'}</td>
       <td class="n">${Math.round(v.diasMedio)}</td></tr>`).join('') : `<tr><td colspan="10" class="empty">Sin ventas en ${anioFiscal}.</td></tr>`}</tbody>
   </table></div>
-  ${a.divs.length?`<h2>Detalle de dividendos</h2>
+  </div>
+  ${a.divs.length?`<div class="panel"><h2>Detalle de dividendos</h2>
   <div class="tbl"><table><thead><tr><th>Fecha</th><th>Valor</th><th class="n">Bruto</th><th class="n">Retención</th><th class="n">Neto</th></tr></thead>
-  <tbody>${a.divs.map(d=>`<tr><td class="n">${fmtD(d.fecha)}</td><td><b>${esc(d.valor)}</b>${nombre(d.valor)?`<div class="muted" style="font-size:.78rem">${esc(nombre(d.valor))}</div>`:''}</td><td class="n">${eur(d.bruto)}</td><td class="n">${eur(d.ret)}</td><td class="n">${eur(d.neto)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  <tbody>${a.divs.map(d=>`<tr><td class="n">${fmtD(d.fecha)}</td><td><b>${esc(d.valor)}</b>${nombre(d.valor)?`<div class="muted" style="font-size:.78rem">${esc(nombre(d.valor))}</div>`:''}</td><td class="n">${eur(d.bruto)}</td><td class="n">${eur(d.ret)}</td><td class="n">${eur(d.neto)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
   <details class="panel"><summary><b>Reglas que aplica esta herramienta</b></summary>
     <ul class="note-list">
       <li><b>FIFO</b> (art. 37.2 LIRPF): al vender, se consideran vendidos primero los títulos comprados antes.</li>
@@ -3041,8 +3150,13 @@ function renderCopia(){
   const el=$('v-copia');
   const ult = ajustes.ultimaCopia? new Date(ajustes.ultimaCopia).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}) : 'nunca';
   let puedeCompartir=false; try{ puedeCompartir = !!(navigator.share && navigator.canShare && window.File && navigator.canShare({files:[new File(['x'],'a.txt',{type:'text/plain'})]})); }catch(e){}
-  el.innerHTML=panelCarteras()+panelImportar()+`
+  el.innerHTML=`
   <div style="display:flex;flex-direction:column;gap:16px">
+  <div class="panel upd-panel">
+    <div class="cv-head"><div><b>Cartera de Inversiones</b> <span class="chip compra">v${APP_VERSION.split(' · ')[0]}</span></div><button class="btn small" type="button" id="bUpd">Buscar actualizaciones</button></div>
+    <p class="note">Versión ${APP_VERSION} · funciona sin conexión; solo necesita internet para actualizar precios. Buscar actualizaciones comprueba si hay una versión nueva y la carga. No toca tus datos.</p>
+  </div>
+  ${panelCarteras()}${panelImportar()}
   <div class="panel">
     <h2>Precios automáticos</h2>
     <p class="note">La app lee los precios de una hoja de Google tuya que usa la función GOOGLEFINANCE. Las cotizaciones de la Bolsa de Madrid llegan con unos 15 minutos de retraso. La guía de instalación explica cómo crear la hoja.</p>
@@ -3069,9 +3183,6 @@ function renderCopia(){
       <div id="iConf"></div>
     </div>
   </div>
-  <p class="note">Cartera de Inversiones <b>v${APP_VERSION}</b> · versión móvil. Funciona sin conexión; solo necesita internet para actualizar precios.</p>
-  <div class="actions"><button class="btn ghost small" type="button" id="bUpd">Buscar actualizaciones</button></div>
-  <p class="note">Comprueba si hay una versión nueva de la app y la carga. No toca tus datos.</p>
   </div>`;
   $('bUpd').onclick=buscarActualizacion;
   const nombre=ext=>'cartera-inversiones-'+todayStr()+'.'+ext;
@@ -3119,8 +3230,9 @@ function pintarOjo(){ document.body.classList.toggle('oculto',oculto); const b=$
 $('btnLock').onclick=()=>bloquearAhora();
 $('btnOjo').onclick=()=>{ oculto=!oculto; try{localStorage.setItem('cartera-oculto',oculto?'1':'0');}catch(e){} pintarOjo(); render(); toast(oculto?'Importes ocultos':'Importes visibles'); };
 pintarOjo();
-$('fab').onclick=()=>{tab='movimientos';editId=null;prefill=null;borrarId=null;render();window.scrollTo({top:0,behavior:'smooth'});const f=$('fValor');if(f)f.focus();};
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;tab=b.dataset.tab;editId=null;borrarId=null;prefill=null;render();});
+$('fab').onclick=()=>{movAbrir=true;tab='movimientos';editId=null;prefill=null;borrarId=null;render();window.scrollTo({top:0,behavior:'smooth'});const f=$('fValor');if(f)f.focus();};
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;tab=b.dataset.tab;editId=null;borrarId=null;prefill=null;movAbrir=false;render();});
+new MutationObserver(plegables).observe(document.querySelector('.wrap')||document.body,{childList:true,subtree:true});
 
 /* v2.14 · Buscar actualizaciones: compara la versión publicada con la instalada y, si hay una nueva,
    la carga. Solo borra las páginas guardadas de la app en la caché; los datos (localStorage) no se tocan. */
