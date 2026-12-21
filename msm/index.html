@@ -443,6 +443,15 @@ details.fold>summary:hover,.pl-h:hover{background:transparent}
   .hero{border-radius:22px}
   .hero .big{font-size:2.2rem}
 }
+/* v2.16 · Minigráfico en la tarjeta del valor */
+.hero-spark{flex:1 1 100%;cursor:pointer;margin-top:6px;border-radius:12px;-webkit-tap-highlight-color:transparent}
+.hero-spark svg{display:block;width:100%;height:64px}
+.hs-cap{display:flex;justify-content:space-between;gap:8px;font-size:.72rem;color:rgba(255,255,255,.78);margin-top:4px}
+.hs-cap i{display:inline-block;width:12px;height:0;border-top:2px solid #fff;vertical-align:middle;margin-right:4px}
+.hs-cap i.hs-c{border-top:2px dashed rgba(255,255,255,.7)}
+.hero-spark:focus-visible{outline:2px solid #fff;outline-offset:3px}
+body.oculto .hero-spark svg{filter:blur(6px)}
+.cv-sum .des-link .k::after{content:' ›';color:var(--accent);font-weight:600}
 </style>
 </head>
 <body>
@@ -478,7 +487,7 @@ details.fold>summary:hover,.pl-h:hover{background:transparent}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = '2.15 · 21/12/2026 · MSM';
+const APP_VERSION = '2.16 · 21/12/2026 · MSM';
 const IBEX35 = [["ACS", "ACS, Actividades de Construcción y Servicios"], ["ANA", "Acciona"], ["ANE", "Acciona Energía"], ["ACX", "Acerinox"], ["AENA", "Aena"], ["AMS", "Amadeus IT Group"], ["MTS", "ArcelorMittal"], ["BBVA", "BBVA (Banco Bilbao Vizcaya Argentaria)"], ["SAB", "Banco Sabadell"], ["SAN", "Banco Santander"], ["BKT", "Bankinter"], ["CABK", "CaixaBank"], ["CLNX", "Cellnex Telecom"], ["ENG", "Enagás"], ["ELE", "Endesa"], ["FER", "Ferrovial"], ["FDR", "Fluidra"], ["GRF", "Grifols"], ["IAG", "IAG (International Airlines Group)"], ["IBE", "Iberdrola"], ["ITX", "Inditex"], ["IDR", "Indra Sistemas"], ["COL", "Inmobiliaria Colonial"], ["ROVI", "Laboratorios Farmacéuticos Rovi"], ["LOG", "Logista"], ["MAP", "Mapfre"], ["MRL", "Merlin Properties"], ["NTGY", "Naturgy Energy"], ["PUIG", "Puig Brands"], ["RED", "Redeia (Red Eléctrica)"], ["REP", "Repsol"], ["SCYR", "Sacyr"], ["SLR", "Solaria Energía y Medio Ambiente"], ["TEF", "Telefónica"], ["UNI", "Unicaja Banco"]];
 /* Resto del Mercado Continuo con precio en Google Finance (comprobado el 26/10/2026). No incluye BME Growth ni
    empresas suspendidas o sin datos en Google (Urbar, Minerales y Productos Derivados, Digi, Cleop, Nyesa, Urbas, CAM). */
@@ -958,7 +967,7 @@ function calcular(movs, precios, hoy){
     const mercado = isFinite(precio)? qty*precio : NaN;
     const diasMedio = L.reduce((s,l)=>s+l.qty*l.cpu*days(l.fecha,hoy),0)/coste;
     const divVal = divs.filter(d=>d.valor===val).reduce((s,d)=>s+d.bruto,0);
-    posiciones.push({valor:val,qty,coste,pm:coste/qty,precio,fechaPrecio:pe?pe.f:'',mercado,latente:mercado-coste,diasMedio,lotes:L.length,divVal});
+    posiciones.push({valor:val,qty,coste,pm:coste/qty,precio,fechaPrecio:pe?pe.f:'',mercado,latente:mercado-coste,diasMedio,lotes:L.length,lotesDet:L.filter(l=>l.qty>1e-9).map(l=>({fecha:l.fecha,qty:l.qty,cpu:l.cpu})),divVal});
   });
 
   /* Agregados */
@@ -1366,7 +1375,12 @@ function serieReconstruida(hasta){
     return {f,v:Math.round((R.mercado+R.letras.valorHoy)*100)/100,c:Math.round((R.costeVivo+R.letras.coste)*100)/100,aprox:R.sinPrecio.length>0};
   });
 }
+let evoMemo=null; // v2.16: la serie se calcula una vez por pantalla (la usan la tarjeta del valor y «Evolución»)
 function serieEvolucion(){
+  if(evoMemo) return evoMemo;
+  return evoMemo=serieEvolucion0();
+}
+function serieEvolucion0(){
   const reg=serieRegistrada();
   const hasta=reg.length?reg[0].f:todayStr();
   const rec=serieReconstruida(hasta);
@@ -1611,6 +1625,25 @@ function abrirDesglose(k){
       ...(hayLetras?[fila('Letras del Tesoro','cobrado + acumulado',v1(LT.cobrado+LT.devengado),'','data-des="letras"')]:[])])
       +tot([['Beneficio total antes de impuestos',R.total,undefined,true]])
       +`<p class="note">Toca cada línea para ver su detalle. «% s/ compras» = beneficio total ÷ ${eur(R.totalCompras)} invertidos en compras.</p>`;
+  } else if(k==='cvPagaste'||k==='cvVale'){
+    /* v2.16 · «Cartera actual»: de dónde salen «Pagaste» y «Vale hoy» (solo los valores con precio, como la propia tarjeta) */
+    const Pp=R.posiciones.filter(p=>isFinite(p.mercado)), sin=R.posiciones.filter(p=>!isFinite(p.mercado));
+    if(k==='cvPagaste'){
+      titulo='Pagaste: lo que te costó lo que tienes';
+      const P=Pp.slice().sort((a,b)=>b.coste-a.coste);
+      cuerpo=lista(P.map(p=>fila(nom(p.valor),`${NUM.format(p.qty)} tít. × precio medio ${EUR4.format(p.pm)} €`
+          +(p.lotesDet&&p.lotesDet.length?`<br>${p.lotesDet.map(l=>`${NUM.format(l.qty)} comprados el ${fmtD(l.fecha)} a ${EUR4.format(l.cpu)} €`).join(' · ')}`:''),
+          `<div>${eur(p.coste)}</div>`,'',`data-ficha="${esc(p.valor)}"`)))
+        +tot([['Total pagado',Pp.reduce((z,p)=>z+p.coste,0),'',true]])
+        +`<p class="note">Es lo que te costaron los títulos que <b>sigues teniendo</b>, con las comisiones de compra incluidas (por eso el precio de cada compra puede ser algo mayor que el de la orden). Si vendiste parte, se descuentan primero los títulos más antiguos (FIFO).${sin.length?` No incluye ${sin.map(p=>nom(p.valor)).join(', ')}, que no tiene${sin.length===1?'':'n'} precio actual.`:''}</p>`;
+    } else {
+      titulo='Vale hoy: lo que tienes a precio actual';
+      const P=Pp.slice().sort((a,b)=>b.mercado-a.mercado);
+      cuerpo=lista(P.map(p=>fila(nom(p.valor),`${NUM.format(p.qty)} tít.${oculto?'':' × '+EUR4.format(p.precio)+' €'}${p.fechaPrecio?' · precio del '+fmtD(p.fechaPrecio):''}`,
+          `<div>${eur(p.mercado)}</div><div class="d ${cls(p.latente)}">${sgn(p.latente)}</div>`,'',`data-ficha="${esc(p.valor)}"`)))
+        +tot([['Total a precio actual',Pp.reduce((z,p)=>z+p.mercado,0),'',true]])
+        +`<p class="note">Títulos que tienes × último precio cargado (con unos 15–20 min de retraso si usas precios automáticos). Debajo de cada importe, lo que ganas o pierdes en ese valor. No incluye Letras del Tesoro.${sin.length?` Sin precio actual: ${sin.map(p=>nom(p.valor)).join(', ')}.`:''}</p>`;
+    }
   } else if(k==='valor'){
     titulo='Valor de la cartera';
     const P=R.posiciones.slice().sort((a,b)=>(isFinite(b.mercado)?b.mercado:b.coste)-(isFinite(a.mercado)?a.mercado:a.coste));
@@ -2387,7 +2420,7 @@ function empezar(){ store=nuevoStore();sincronizar(); demo=false; guardar(); ren
 
 /* ---------- Render ---------- */
 function render(){
-  const hoy=todayStr();
+  const hoy=todayStr(); evoMemo=null;
   sincronizar();
   renderCartBar();
   const R = calcular(state.movs,state.precios,hoy);
@@ -2419,6 +2452,25 @@ function renderBanner(){
   }
 }
 
+/* v2.16 · Minigráfico en la tarjeta del valor: misma serie que «Evolución de la cartera»
+   (reconstruida desde la primera compra con los precios históricos de tu hoja + lo registrado cada día). Solo lee datos. */
+function heroSpark(){
+  if(demo) return '';
+  const s=serieEvolucion(); if(!s||s.length<2) return '';
+  const W=600,H=70,P=3, t0=parseD(s[0].f), dt=Math.max(1,parseD(s[s.length-1].f)-t0);
+  const vals=s.flatMap(p=>[p.v,p.c]); let mn=Math.min(...vals), mx=Math.max(...vals); const pad=(mx-mn)*0.08||mx*0.05||1; mn-=pad; mx+=pad;
+  const X=f=>P+(parseD(f)-t0)/dt*(W-2*P), Y=v=>P+(1-(v-mn)/(mx-mn))*(H-2*P);
+  const lv=s.map(p=>X(p.f).toFixed(1)+','+Y(p.v).toFixed(1)).join(' '), lc=s.map(p=>X(p.f).toFixed(1)+','+Y(p.c).toFixed(1)).join(' ');
+  const area=X(s[0].f).toFixed(1)+','+H+' '+lv+' '+X(s[s.length-1].f).toFixed(1)+','+H;
+  return `<div class="hero-spark" data-des-evo="1" role="button" tabindex="0" aria-label="Evolución del valor de la cartera desde el ${fmtD(s[0].f)}: ver la gráfica completa">
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points="${area}" fill="rgba(255,255,255,.14)"/>
+      <polyline points="${lc}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+      <polyline points="${lv}" fill="none" stroke="#fff" stroke-width="2.25" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div class="hs-cap"><span>${fmtD(s[0].f)}</span><span><i class="hs-v"></i>valor · <i class="hs-c"></i>invertido${s.aprox?' · aprox.':''}</span><span>hoy</span></div>
+  </div>`;
+}
 function kpi(t,v,s,c,des){return `<div class="kpi${des?' des-link':''}"${des?` data-des="${des}" role="button" tabindex="0" aria-label="${t}: ver de dónde sale"`:''}><h3>${t}</h3><div class="v ${c||''}">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;}
 
 function renderResumen(R,hoy){
@@ -2459,9 +2511,9 @@ function renderResumen(R,hoy){
   <div class="panel">
     <div class="cv-head"><h2>Cartera actual</h2>${Pp.length?`<span class="chip ${cvLat>=0?'gan':'per'}">${cvLat>=0?'En beneficio':'En pérdida'}</span>`:''}</div>
     <div class="cv-sum">
-      <div><span class="k">Pagaste</span><span class="v">${eur(cvCoste)}</span><span class="s muted">con comisiones</span></div>
-      <div><span class="k">Vale hoy</span><span class="v">${eur(cvValor)}</span><span class="s muted">${P.length} valor${P.length===1?'':'es'}</span></div>
-      <div><span class="k">${oculto?'Resultado':cvLat>=0?'Ganas':'Pierdes'}</span><span class="v ${cls(cvLat)}">${sgn(cvLat)}</span><span class="s ${cls(cvLat)}">${cvCoste?pct(cvLat/cvCoste):'—'}</span></div>
+      <div class="des-link" data-des="cvPagaste" role="button" tabindex="0" aria-label="Pagaste: ver de dónde sale"><span class="k">Pagaste</span><span class="v">${eur(cvCoste)}</span><span class="s muted">con comisiones</span></div>
+      <div class="des-link" data-des="cvVale" role="button" tabindex="0" aria-label="Vale hoy: ver de dónde sale"><span class="k">Vale hoy</span><span class="v">${eur(cvValor)}</span><span class="s muted">${P.length} valor${P.length===1?'':'es'}</span></div>
+      <div class="des-link" data-des="latente" role="button" tabindex="0" aria-label="Resultado: ver de dónde sale"><span class="k">${oculto?'Resultado':cvLat>=0?'Ganas':'Pierdes'}</span><span class="v ${cls(cvLat)}">${sgn(cvLat)}</span><span class="s ${cls(cvLat)}">${cvCoste?pct(cvLat/cvCoste):'—'}</span></div>
     </div>
     <div class="cv-leg" aria-hidden="true"><span><i style="background:var(--muted)"></i>Lo que pagaste</span><span><i style="background:var(--gain)"></i>Vale hoy (beneficio)</span><span><i style="background:var(--loss)"></i>Vale hoy (pérdida)</span></div>
     <div class="cv-list">${P.map(p=>{const ok=isFinite(p.mercado);return `<div class="cv-row des-link" data-ficha="${esc(p.valor)}" role="button" tabindex="0">
@@ -2480,6 +2532,7 @@ function renderResumen(R,hoy){
   <div class="hero">
     <div class="des-link" data-des="valor" role="button" tabindex="0" style="border-radius:6px"><h3>Valor de la cartera ›</h3><div class="big">${eur(R.mercado+(R.letras?R.letras.valorHoy:0))}</div><div class="muted" style="font-size:.8rem">${R.sinPrecio.length? 'algunos valores a coste, sin precio':'con los precios que has introducido'}</div></div>
     <div class="des-link" data-des="total" role="button" tabindex="0" style="text-align:right;border-radius:6px"><h3>Beneficio total ›</h3><div class="sub ${cls(R.total)}" style="font-size:1.25rem">${sgn(R.total)}</div><div class="sub ${cls(R.total)}">${pct(pctTotal)} s/ compras</div></div>
+    ${heroSpark()}
   </div>
   ${cartActual}
   ${panelLetras(R,hoy)}
@@ -3232,6 +3285,9 @@ $('btnOjo').onclick=()=>{ oculto=!oculto; try{localStorage.setItem('cartera-ocul
 pintarOjo();
 $('fab').onclick=()=>{movAbrir=true;tab='movimientos';editId=null;prefill=null;borrarId=null;render();window.scrollTo({top:0,behavior:'smooth'});const f=$('fValor');if(f)f.focus();};
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;tab=b.dataset.tab;editId=null;borrarId=null;prefill=null;movAbrir=false;render();});
+document.addEventListener('click',e=>{ if(!e.target.closest('[data-des-evo]')) return;
+  const h2=[...document.querySelectorAll('#v-resumen [data-pl="p-evo"] h2')][0]; if(!h2) return; const p=h2.closest('[data-pl]');
+  if(p.classList.contains('pl-cerrado')) h2.click(); p.scrollIntoView({behavior:'smooth',block:'start'}); });
 new MutationObserver(plegables).observe(document.querySelector('.wrap')||document.body,{childList:true,subtree:true});
 
 /* v2.14 · Buscar actualizaciones: compara la versión publicada con la instalada y, si hay una nueva,
