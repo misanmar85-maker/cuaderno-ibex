@@ -473,6 +473,9 @@ body.oculto .hero-spark svg{filter:blur(6px)}
 .cm-i:hover,.cm-i:focus-visible{background:var(--sunk);outline:none}
 .cm-n{margin:4px 10px;font-size:.78rem;color:var(--muted)}
 .cm-g{appearance:none;border:0;border-top:1px solid var(--line);background:none;color:var(--accent);font:600 .88rem var(--f-body);text-align:left;padding:12px 10px 6px;margin-top:4px;cursor:pointer}
+.cart-item .tit-in{min-width:0}
+.tit-g{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:var(--sunk)}
+.tit-n{max-width:280px}.tit-n input{font-weight:600}
 </style>
 </head>
 <body>
@@ -510,7 +513,7 @@ body.oculto .hero-spark svg{filter:blur(6px)}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = '2.18 · 21/12/2026 · JASZ';
+const APP_VERSION = '2.19 · 21/12/2026 · JASZ';
 const IBEX35 = [["ACS", "ACS, Actividades de Construcción y Servicios"], ["ANA", "Acciona"], ["ANE", "Acciona Energía"], ["ACX", "Acerinox"], ["AENA", "Aena"], ["AMS", "Amadeus IT Group"], ["MTS", "ArcelorMittal"], ["BBVA", "BBVA (Banco Bilbao Vizcaya Argentaria)"], ["SAB", "Banco Sabadell"], ["SAN", "Banco Santander"], ["BKT", "Bankinter"], ["CABK", "CaixaBank"], ["CLNX", "Cellnex Telecom"], ["ENG", "Enagás"], ["ELE", "Endesa"], ["FER", "Ferrovial"], ["FDR", "Fluidra"], ["GRF", "Grifols"], ["IAG", "IAG (International Airlines Group)"], ["IBE", "Iberdrola"], ["ITX", "Inditex"], ["IDR", "Indra Sistemas"], ["COL", "Inmobiliaria Colonial"], ["ROVI", "Laboratorios Farmacéuticos Rovi"], ["LOG", "Logista"], ["MAP", "Mapfre"], ["MRL", "Merlin Properties"], ["NTGY", "Naturgy Energy"], ["PUIG", "Puig Brands"], ["RED", "Redeia (Red Eléctrica)"], ["REP", "Repsol"], ["SCYR", "Sacyr"], ["SLR", "Solaria Energía y Medio Ambiente"], ["TEF", "Telefónica"], ["UNI", "Unicaja Banco"]];
 /* Resto del Mercado Continuo con precio en Google Finance (comprobado el 26/10/2026). No incluye BME Growth ni
    empresas suspendidas o sin datos en Google (Urbar, Minerales y Productos Derivados, Digi, Cleop, Nyesa, Urbas, CAM). */
@@ -681,7 +684,7 @@ function registrarHistorial(){
   return cambio;
 }
 function serieRegistrada(){
-  const ids=store.activa==='todas'?store.carteras.map(c=>c.id):[store.activa];
+  const ids=idsVista();
   const hs=ids.map(id=>(store.hist||{})[id]||{});
   const fechas=[...new Set(hs.flatMap(h=>Object.keys(h)))].sort();
   const ult=hs.map(()=>null);
@@ -1692,7 +1695,7 @@ function abrirDesglose(k){
   if(!titulo) return;
   let el=document.getElementById('ficha'); if(!el){ el=document.createElement('div'); el.id='ficha'; document.body.appendChild(el); }
   el.innerHTML=`<div class="fi-box" role="dialog" aria-modal="true" aria-labelledby="fiT">
-    <div class="fi-head"><div><h2 id="fiT">${titulo}</h2><span class="muted">${store.carteras.length>1?esc(store.activa==='todas'?'Todas las carteras':((carteraDe(store.activa)||{}).nombre||'')):''}</span></div><button class="btn ghost small" type="button" id="fiX">Cerrar</button></div>
+    <div class="fi-head"><div><h2 id="fiT">${titulo}</h2><span class="muted">${titulares().length>1?esc(nombreVista()):''}</span></div><button class="btn ghost small" type="button" id="fiX">Cerrar</button></div>
     ${cuerpo}
   </div>`;
   mostrarModal(el);
@@ -1837,7 +1840,7 @@ function panelImportar(){
       <div class="mk-list imp-list">${p.filas.slice(0,200).map(f=>{const m=f.m;const det=m.tipo==='dividendo'||m.tipo==='derechos'?`bruto ${EUR.format(m.bruto)} · ret. ${EUR.format(m.retencion)}`:m.titulos?`${NUM0.format(m.titulos)} × ${EUR40.format(m.precio)} € · gastos ${EUR.format(m.gastos)}`:'';
         return `<div class="mk-row"><div class="nm"><span class="full">${m.fecha?fmtD(m.fecha):'—'} · ${esc(m.valor||'?')} <span class="chip ${m.tipo||'err'}">${esc(TIPO_CORTO[m.tipo]||'¿?')}</span></span><small style="white-space:normal">fila ${f.n} · ${det}${f.errores.length?' · <span class="neg">'+esc(f.errores.join('; '))+'</span>':''}${f.avisos.length?' · <span class="chip warn">aviso</span> '+esc(f.avisos.join('; ')):''}</small></div><div class="px">${f.errores.length?'<span class="chip err">error</span>':f.dup?'<span class="chip venta">ya existe</span>':'<span class="chip gan">ok</span>'}</div><span></span></div>`;}).join('')}</div>
       ${ok.length?`<div class="mov imp-dest">
-        <label>Añadir a la cartera<select id="impCart">${store.carteras.map(c=>`<option value="${esc(c.id)}" ${c.id===(store.activa!=='todas'?store.activa:store.carteras[0].id)?'selected':''}>${esc(c.nombre)}</option>`).join('')}<option value="__nueva">Nueva cartera…</option></select></label>
+        <label>Añadir a la cartera<select id="impCart">${store.carteras.map(c=>`<option value="${esc(c.id)}" ${c.id===cartDefault(null)?'selected':''}>${titulares().length>1?esc(titularDe(c))+' · ':''}${esc(c.nombre)}</option>`).join('')}<option value="__nueva">Nueva cartera…</option></select></label>
         <label id="impNomL" hidden>Nombre de la nueva cartera<input id="impNom" maxlength="40" placeholder="Por ejemplo: Cartera de Ana"></label>
         <label id="impFisL" hidden>Fiscalidad<select id="impFis"><option value="conjunto">Mismo titular · fiscal conjunto</option><option value="independiente">Independiente · fiscal separado</option></select></label>
       </div>
@@ -1870,7 +1873,7 @@ function wireImportar(){
     const filas=impPrev.filas.filter(f=>!f.errores.length&&!f.dup);
     let seq=Math.max(0,...store.movs.map(x=>x.seq||0));
     filas.forEach(f=>store.movs.push(Object.assign({id:uid(),seq:++seq,cartera:dest},f.m)));
-    store.activa=dest; impPrev=null; guardar(); tab='movimientos'; render(); window.scrollTo({top:0});
+    store.activa='tit:'+titularDe(carteraDe(dest)); impPrev=null; guardar(); tab='movimientos'; render(); window.scrollTo({top:0});
     toast(filas.length+' movimientos importados'); };
 }
 
@@ -1986,7 +1989,7 @@ function calcularLetras(movs,hoy){
   return {vivas,liq,avisos,valorHoy:vivas.reduce((s,x)=>s+x.valorHoy,0),coste:vivas.reduce((s,x)=>s+x.coste,0),nominal:vivas.reduce((s,x)=>s+x.nominal,0),
     cobrado:liq.reduce((s,x)=>s+x.rend,0),devengado:vivas.reduce((s,x)=>s+x.valorHoy-x.coste,0)};
 }
-function cartLetras(){ return store.carteras.find(c=>/letras/i.test(c.nombre)); }
+function cartLetras(){ const t=titularActivo()||titularPrincipal(); return store.carteras.find(c=>/letras/i.test(c.nombre)&&titularDe(c)===t); }
 function panelLetras(R,hoy){
   const L=R.letras; if(!L||(!L.vivas.length&&!L.liq.length)) return '';
   const prox=L.vivas.filter(v=>v.diasRest<=30);
@@ -2128,7 +2131,7 @@ function normalizar(d){
   if(!d||typeof d!=='object') return null;
   const precios=(d.precios&&typeof d.precios==='object')?d.precios:{};
   const carteras=(Array.isArray(d.carteras)&&d.carteras.length)
-    ? d.carteras.filter(c=>c&&c.id).map(c=>({id:String(c.id),nombre:String(c.nombre||'Cartera').slice(0,40),fiscal:c.fiscal==='independiente'?'independiente':'conjunto'}))
+    ? d.carteras.filter(c=>c&&c.id).map(c=>Object.assign({id:String(c.id),nombre:String(c.nombre||'Cartera').slice(0,40),fiscal:c.fiscal==='independiente'?'independiente':'conjunto'},c.titular?{titular:String(c.titular).trim().slice(0,40)}:{}))
     : [{id:'c1',nombre:'Cartera principal',fiscal:'conjunto'}];
   const ids=new Set(carteras.map(c=>c.id));
   const movs=(Array.isArray(d.movs)?d.movs:[]).filter(m=>m&&/^\d{4}-\d{2}-\d{2}$/.test(m.fecha)&&['compra','venta','dividendo','liberadas','derechos','split','letra','letra_venta'].includes(m.tipo)&&m.valor)
@@ -2143,30 +2146,41 @@ function normalizar(d){
 }
 function storeEjemplo(){ const e=ejemplo(); return normalizar({carteras:[{id:'c1',nombre:'Cartera de ejemplo',fiscal:'conjunto'}],movs:e.movs,precios:e.precios}); }
 function carteraDe(id){ return store.carteras.find(c=>c.id===id); }
-function enVista(m){ return store.activa==='todas'||m.cartera===store.activa; }
-function sincronizar(){ if(store.activa!=='todas'&&!carteraDe(store.activa)) store.activa=store.carteras[0]?store.carteras[0].id:'c1'; state={movs:store.movs.filter(enVista),precios:store.precios}; }
+/* v2.19 · Titulares: cada cartera pertenece a una persona (Miguel, Olga…). Se ve por persona (todas sus carteras:
+   acciones y letras) o «Todos». Si una cartera no tiene titular guardado, se deduce: las de «mismo titular» son del
+   titular principal y cada independiente es su propio titular. Nada de esto cambia los movimientos. */
+function titularPrincipal(){ const cs=store.carteras||[]; const b=cs.find(c=>c.fiscal!=='independiente'&&!/letras/i.test(c.nombre))||cs.find(c=>c.fiscal!=='independiente')||cs[0]; return b?(b.titular||b.nombre):'Mi cartera'; }
+function titularDe(c){ if(!c) return ''; return c.titular||(c.fiscal==='independiente'?c.nombre:titularPrincipal()); }
+function fijarTitulares(P){ // guarda el titular de cada cartera y deja «fiscal» coherente (lo usan versiones anteriores)
+  store.carteras.forEach(x=>{ if(!x.titular) x.titular=titularDe(x); });
+  store.carteras.forEach(x=>{ x.fiscal=x.titular===P?'conjunto':'independiente'; }); }
+function titulares(){ return [...new Set((store.carteras||[]).map(titularDe))]; }
+function titularActivo(){ const a=store.activa||''; if(a==='todas') return ''; if(/^tit:/.test(a)) return a.slice(4); const c=carteraDe(a); return c?titularDe(c):''; } // una cartera guardada como activa (versiones anteriores) se ve como su titular
+function carterasDe(t){ return store.carteras.filter(c=>titularDe(c)===t); }
+function idsVista(){ const t=titularActivo(); return t?carterasDe(t).map(c=>c.id):store.carteras.map(c=>c.id); }
+function enVista(m){ if(store.activa==='todas') return true; return titularDe(carteraDe(m.cartera))===titularActivo(); }
+function sincronizar(){ if(store.activa!=='todas'&&!titulares().includes(titularActivo())) store.activa=store.carteras[0]?store.carteras[0].id:'c1'; state={movs:store.movs.filter(enVista),precios:store.precios}; }
 function grupoFiscal(){
-  const act=store.activa==='todas'?null:carteraDe(store.activa);
-  if(act&&act.fiscal==='independiente') return {nombre:act.nombre,ids:[act.id],indep:true};
-  const ids=store.carteras.filter(c=>c.fiscal!=='independiente').map(c=>c.id);
-  return {nombre:ids.map(id=>carteraDe(id).nombre).join(' + ')||'—',ids,indep:false};
+  const p=titularPrincipal(), t=titularActivo()||p;
+  return {nombre:t,ids:carterasDe(t).map(c=>c.id),indep:t!==p};
 }
 function movsFiscales(){ const g=grupoFiscal(); return store.movs.filter(m=>g.ids.includes(m.cartera)); }
-function cartDefault(ed){ if(ed&&carteraDe(ed.cartera)) return ed.cartera; if(!ed&&LETRAS.includes(tipoForm)&&cartLetras()) return cartLetras().id; return store.activa!=='todas'&&carteraDe(store.activa)?store.activa:store.carteras[0].id; }
+function cartDefault(ed){ if(ed&&carteraDe(ed.cartera)) return ed.cartera; if(!ed&&LETRAS.includes(tipoForm)&&cartLetras()) return cartLetras().id; const t=titularActivo(); const cs=t?carterasDe(t):store.carteras; const c=cs.find(x=>!/letras/i.test(x.nombre))||cs[0]||store.carteras[0]; return c.id; }
 /* v2.18 · Selector de cartera en la cabecera: el título es el nombre de la cartera que ves; al tocarlo, eliges otra. */
 function nombreVista(){ if(demo) return 'Cartera de ejemplo'; if(!store||!store.carteras||!store.carteras.length) return 'Cartera de Inversiones';
-  if(store.activa==='todas') return 'Todas las carteras'; return (carteraDe(store.activa)||store.carteras[0]).nombre||'Mi cartera'; }
+  if(store.activa==='todas') return titulares().length<2?(titulares()[0]||'Mi cartera'):'Todos'; return titularActivo()||titularDe(store.carteras[0])||'Mi cartera'; }
 function cerrarCartMenu(){ const m=$('cartMenu'), b=$('cartSw'); if(m) m.hidden=true; if(b) b.setAttribute('aria-expanded','false'); }
 function pintarCartMenu(){
   const m=$('cartMenu'); if(!m) return;
-  const cuenta=id=>store.movs.filter(x=>x.cartera===id).length;
-  const ops=(store.carteras.length>1?[['todas','Todas las carteras',store.movs.length+' mov. en total']]:[])
-    .concat(store.carteras.map(c=>[c.id,c.nombre,cuenta(c.id)+' mov.'+(c.fiscal==='independiente'?' · fiscal independiente':'')]));
-  m.innerHTML=(demo?'<p class="cm-n">Ahora ves datos de ejemplo. Cuando empieces con tu cartera podrás crear y elegir tus carteras aquí.</p>':
-    `<div class="cm-l">Ver cartera</div>${ops.map(([id,n,sub])=>`<button type="button" class="cm-i" data-cm="${esc(id)}" aria-current="${store.activa===id||(store.carteras.length<2)}"><span><b>${esc(n)}</b><small>${esc(sub)}</small></span>${store.activa===id||store.carteras.length<2?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>':''}</button>`).join('')}
-    ${store.carteras.length>1?`<p class="cm-n">Cálculo fiscal: ${esc(grupoFiscal().nombre)}</p>`:''}`)
-    +`<button type="button" class="cm-g" id="cmGest">Crear o renombrar carteras ›</button>`;
-  m.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{ cerrarCartMenu(); if(store.carteras.length<2||store.activa===b.dataset.cm) return; store.activa=b.dataset.cm; editId=null; borrarId=null; if(!demo) guardar(); render(); toast('Viendo: '+nombreVista()); });
+  const T=titulares(), n=t=>store.movs.filter(m=>titularDe(carteraDe(m.cartera))===t).length;
+  const ops=(T.length>1?[['todas','Todos',T.join(' + ')+' · '+store.movs.length+' mov.']]:[])
+    .concat(T.map(t=>{const cs=carterasDe(t); return ['tit:'+t,t,(cs.length>1?cs.map(c=>c.nombre).join(' + '):cs[0].nombre)+' · '+n(t)+' mov.'];}));
+  const act=x=>(x==='todas'?store.activa==='todas':store.activa!=='todas'&&'tit:'+titularActivo()===x)||T.length<2;
+  m.innerHTML=(demo?'<p class="cm-n">Ahora ves datos de ejemplo. Cuando empieces con tu cartera podrás añadir titulares (por ejemplo, Olga) y elegirlos aquí.</p>':
+    `<div class="cm-l">Ver</div>${ops.map(([id,nm,sub])=>`<button type="button" class="cm-i" data-cm="${esc(id)}" aria-current="${act(id)}"><span><b>${esc(nm)}</b><small>${esc(sub)}</small></span>${act(id)?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>':''}</button>`).join('')}
+    ${T.length>1?`<p class="cm-n">Cada titular se ve con todas sus carteras (acciones y letras). Fiscal se calcula por titular.</p>`:''}`)
+    +`<button type="button" class="cm-g" id="cmGest">Añadir titular o cartera ›</button>`;
+  m.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{ cerrarCartMenu(); if(T.length<2||act(b.dataset.cm)) return; store.activa=b.dataset.cm; editId=null; borrarId=null; if(!demo) guardar(); render(); toast('Viendo: '+nombreVista()); });
   $('cmGest').onclick=()=>{ cerrarCartMenu(); tab='copia'; fold['a-cart']=true; guardarFold(); render(); setTimeout(()=>{ const p=$('carterasPanel'); if(p) p.scrollIntoView({behavior:'smooth',block:'start'}); },60); };
 }
 function renderCartBar(){
@@ -2182,30 +2196,30 @@ function renderCartBar(){
   el.querySelectorAll('[data-cart]').forEach(b=>b.onclick=()=>{store.activa=b.dataset.cart;editId=null;borrarId=null;if(!demo)guardar();render();});
 }
 function infoFiscal(){
-  if(store.carteras.length<2) return '';
-  const g=grupoFiscal(); const indep=store.carteras.filter(c=>c.fiscal==='independiente'&&!g.ids.includes(c.id));
-  return `<div class="banner"><p>Cálculo fiscal de: <b>${esc(g.nombre)}</b>${g.indep?' (cartera independiente, calculada por separado)':g.ids.length>1?' — carteras del mismo titular, calculadas juntas (FIFO y regla de los dos meses sobre todas)':''}.${indep.length?' Las carteras independientes ('+indep.map(c=>'«'+esc(c.nombre)+'»').join(', ')+') se calculan aparte: elígelas en el selector de cartera.':''}</p></div>`;
+  const T=titulares(); if(T.length<2&&store.carteras.length<2) return '';
+  const g=grupoFiscal(); const otros=T.filter(t=>t!==g.nombre);
+  return `<div class="banner"><p>Cálculo fiscal de: <b>${esc(g.nombre)}</b>${g.ids.length>1?' — sus carteras se calculan juntas (FIFO y regla de los dos meses sobre todas)':''}.${otros.length?' '+(store.activa==='todas'?'Estás viendo «Todos»: ':'')+'Lo de '+otros.map(t=>'<b>'+esc(t)+'</b>').join(', ')+' se calcula aparte; elígelo en el selector de arriba.':''}</p></div>`;
 }
 function panelCarteras(){
   if(demo) return `<div class="panel" id="carterasPanel"><h2>Carteras</h2><p class="note">Ahora ves datos de ejemplo. Pulsa <b>Empezar con mi cartera</b> (o restaura tu copia) y después podrás crear y nombrar tus carteras aquí.</p><div class="actions"><button class="btn" type="button" data-empezar="1">Empezar con mi cartera</button></div></div>`;
   const cuenta=id=>store.movs.filter(m=>m.cartera===id).length;
   return `<div class="panel" id="carterasPanel">
     <h2>Carteras</h2>
-    <p class="note">Las carteras del <b>mismo titular</b> se calculan juntas en Fiscal: Hacienda aplica el FIFO y la regla de los dos meses a todas tus acciones, estén en el bróker que estén. Las <b>independientes</b> (por ejemplo, de otra persona) tienen su propio cálculo.</p>
-    <div class="cart-list">${store.carteras.map(c=>`<div class="cart-item">
+    <p class="note">Cada cartera es de un <b>titular</b> (por ejemplo, Miguel u Olga). Arriba eliges a quién ver: cada titular se ve con todas sus carteras (acciones y letras) y su Fiscal se calcula junto, como hace Hacienda. «Todos» suma a todos los titulares.</p>
+    <datalist id="titList">${titulares().map(t=>`<option value="${esc(t)}"></option>`).join('')}</datalist>
+    ${titulares().map(T=>`<div class="tit-g">
+      <label class="tit-n">Titular<input data-tn="${esc(T)}" value="${esc(T)}" maxlength="40" autocomplete="off"></label>
+      <div class="cart-list">${carterasDe(T).map(c=>`<div class="cart-item">
       <input id="cn-${esc(c.id)}" data-cn="${esc(c.id)}" value="${esc(c.nombre)}" maxlength="40" aria-label="Nombre de la cartera">
-      <select id="cf-${esc(c.id)}" data-cf="${esc(c.id)}" aria-label="Cálculo fiscal de ${esc(c.nombre)}"><option value="conjunto" ${c.fiscal!=='independiente'?'selected':''}>Mismo titular · fiscal conjunto</option><option value="independiente" ${c.fiscal==='independiente'?'selected':''}>Independiente · fiscal separado</option></select>
+      ${titulares().length>1?`<select data-ct="${esc(c.id)}" aria-label="Titular de ${esc(c.nombre)}">${titulares().map(t=>`<option value="${esc(t)}" ${t===T?'selected':''}>Titular: ${esc(t)}</option>`).join('')}</select>`:'<span></span>'}
       <span class="muted cnt">${cuenta(c.id)} mov.</span>
       ${store.carteras.length>1?`<button class="btn ghost small" type="button" data-cdel="${esc(c.id)}">Eliminar</button>`:'<span></span>'}
-    </div>${borrarCart===c.id?`<div class="confirm"><span>Se eliminará «${esc(c.nombre)}» y sus ${cuenta(c.id)} movimientos. No se puede deshacer.</span><button class="btn danger small" type="button" id="cdSi">Eliminar cartera</button><button class="btn ghost small" type="button" id="cdNo">Cancelar</button></div>`:''}`).join('')}</div>
-    <p class="note">Para cambiar el nombre, edítalo y pulsa fuera del campo.</p>
+    </div>${borrarCart===c.id?`<div class="confirm"><span>Se eliminará «${esc(c.nombre)}» y sus ${cuenta(c.id)} movimientos. No se puede deshacer.</span><button class="btn danger small" type="button" id="cdSi">Eliminar cartera</button><button class="btn ghost small" type="button" id="cdNo">Cancelar</button></div>`:''}`).join('')}</div></div>`).join('')}
+    <p class="note">Para cambiar el nombre de un titular o de una cartera, edítalo y pulsa fuera del campo. ${titulares().length>1?'Para pasar una cartera a otro titular, elígelo en su desplegable.':'Para añadir otra persona, crea una cartera nueva con su nombre como titular.'}</p>
     <h3>Nueva cartera</h3>
     <form class="cart-new" id="ncForm" autocomplete="off">
       <label>Nombre<input id="ncNom" maxlength="40" placeholder="Por ejemplo: ING o Cartera de Ana" autocomplete="off"></label>
-      <fieldset class="nc-q"><legend>¿Es del mismo titular que tus otras carteras?</legend>
-        <label class="rad"><input type="radio" name="ncF" id="ncF1" value="conjunto" checked> Sí, es mía: calcular la renta junto con las demás</label>
-        <label class="rad"><input type="radio" name="ncF" id="ncF2" value="independiente"> No, es independiente: calcular la renta por separado</label>
-      </fieldset>
+      <label>Titular<input id="ncTit" maxlength="40" list="titList" value="${esc(titularActivo()||titularPrincipal())}" placeholder="Por ejemplo: Olga" autocomplete="off"></label>
       <div class="actions"><button class="btn" id="ncCrear" type="submit">Crear cartera</button></div>
       <p class="err-msg" id="ncErr" hidden></p>
     </form>
@@ -2215,18 +2229,25 @@ function wireCarteras(){
   document.querySelectorAll('[data-cn]').forEach(i=>i.onchange=()=>{const c=carteraDe(i.dataset.cn);if(!c)return;const v=i.value.trim().slice(0,40);
     if(!v){i.value=c.nombre;return;} if(store.carteras.some(x=>x!==c&&x.nombre.toLowerCase()===v.toLowerCase())){i.value=c.nombre;toast('Ya tienes una cartera con ese nombre');return;}
     c.nombre=v;guardar();renderCartBar();toast('Cartera renombrada');});
-  document.querySelectorAll('[data-cf]').forEach(s=>s.onchange=()=>{const c=carteraDe(s.dataset.cf);if(!c)return;c.fiscal=s.value==='independiente'?'independiente':'conjunto';guardar();render();toast(c.fiscal==='independiente'?'«'+c.nombre+'» se calculará por separado':'«'+c.nombre+'» se calculará junto con tus otras carteras');});
+  document.querySelectorAll('[data-tn]').forEach(i=>i.onchange=()=>{ const old=i.dataset.tn, v=i.value.trim().slice(0,40);
+    if(!v||v===old){i.value=old;return;} if(titulares().includes(v)){i.value=old;toast('Ya hay un titular con ese nombre');return;}
+    const P=titularPrincipal(); store.carteras.forEach(x=>{ if(!x.titular) x.titular=titularDe(x); });
+    store.carteras.forEach(x=>{ if(x.titular===old) x.titular=v; }); fijarTitulares(P===old?v:P);
+    if(store.activa==='tit:'+old) store.activa='tit:'+v; guardar(); render(); toast('Titular renombrado: '+v); });
+  document.querySelectorAll('[data-ct]').forEach(sel=>sel.onchange=()=>{ const c=carteraDe(sel.dataset.ct); if(!c) return; const v=sel.value;
+    const P=titularPrincipal(); store.carteras.forEach(x=>{ if(!x.titular) x.titular=titularDe(x); }); c.titular=v;
+    fijarTitulares(store.carteras.some(x=>x.titular===P)?P:v); store.activa='tit:'+v; guardar(); render(); toast('«'+c.nombre+'» es ahora de '+v); });
   document.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{borrarCart=b.dataset.cdel;render();});
   const si=$('cdSi'); if(si) si.onclick=()=>{const id=borrarCart;store.movs=store.movs.filter(m=>m.cartera!==id);store.carteras=store.carteras.filter(c=>c.id!==id);
-    if(store.activa===id||(store.activa==='todas'&&store.carteras.length<2))store.activa=store.carteras[0].id;borrarCart=null;guardar();render();toast('Cartera eliminada');};
+    if(!titulares().includes(titularActivo())&&store.activa!=='todas')store.activa='tit:'+titularDe(store.carteras[0]);borrarCart=null;guardar();render();toast('Cartera eliminada');};
   const no=$('cdNo'); if(no) no.onclick=()=>{borrarCart=null;render();};
   const be=document.querySelector('[data-empezar]'); if(be) be.onclick=()=>{empezar();tab='copia';render();};
   const cr=$('ncForm'); if(cr) cr.onsubmit=e=>{e.preventDefault();const n=$('ncNom').value.trim().slice(0,40);const err=$('ncErr');
     if(!n){err.textContent='Escribe un nombre para la cartera.';err.hidden=false;return;}
     if(store.carteras.some(c=>c.nombre.toLowerCase()===n.toLowerCase())){err.textContent='Ya tienes una cartera con ese nombre.';err.hidden=false;return;}
-    const f=($('ncF2')&&$('ncF2').checked)?'independiente':'conjunto';
-    const id='c'+uid(); store.carteras.push({id,nombre:n,fiscal:f}); store.activa=id; guardar(); tab='resumen'; render();
-    toast('Cartera «'+n+'» creada'+(f==='independiente'?' (fiscal separado)':' (fiscal conjunto)'));};
+    const t=(($('ncTit')&&$('ncTit').value)||'').trim().slice(0,40)||titularPrincipal();
+    const P=titularPrincipal(); const id='c'+uid(); store.carteras.push({id,nombre:n,fiscal:'conjunto',titular:t}); fijarTitulares(P); store.activa='tit:'+t; guardar(); tab='resumen'; render();
+    toast('Cartera «'+n+'» creada para '+t);};
 }
 
 let demo = false, modo = 'cargando';
@@ -2517,7 +2538,7 @@ function kpi(t,v,s,c,des){return `<div class="kpi${des?' des-link':''}"${des?` d
 
 function renderResumen(R,hoy){
   const el=$('v-resumen');
-  if(!state.movs.length){el.innerHTML=`<div class="panel empty">${store.carteras.length>1&&store.activa!=='todas'?`La cartera <b>«${esc((carteraDe(store.activa)||{}).nombre||'')}»</b> está creada y todavía no tiene movimientos. Registra el primero en <b>Movimientos</b>, o pulsa <b>Todas</b> arriba para ver tus carteras juntas.`:'Aún no hay movimientos. Ve a <b>Movimientos</b> y registra tu primera compra.'}</div>`;return;}
+  if(!state.movs.length){el.innerHTML=`<div class="panel empty">${titulares().length>1&&store.activa!=='todas'?`<b>${esc(nombreVista())}</b> todavía no tiene movimientos. Registra el primero en <b>Movimientos</b>, o pulsa <b>Todas</b> arriba para ver tus carteras juntas.`:'Aún no hay movimientos. Ve a <b>Movimientos</b> y registra tu primera compra.'}</div>`;return;}
   const pctTotal = R.totalCompras>0? R.total/R.totalCompras : NaN;
   const pctCapMedio = R.capitalMedio>0? R.total/R.capitalMedio : NaN;
   const alerts=[];
@@ -2698,8 +2719,9 @@ function renderMovs(R){
         <label>Precio por acción (€)<input class="numin" id="fPrecio" inputmode="decimal" placeholder="6,85" value="${v(m.precio)}"></label>
         <label>Comisiones y gastos (€)<input class="numin" id="fGastos" inputmode="decimal" placeholder="0,00" value="${v(m.gastos)}"></label>
       `}
-      ${store.carteras.length>1?`<label>Cartera<select id="fCart">${store.carteras.map(c=>`<option value="${esc(c.id)}" ${c.id===cartDefault(editando)?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></label>`:''}
-      ${LETRAS.includes(t)&&!editando&&!cartLetras()?`<label class="rad" style="grid-column:1/-1"><input type="checkbox" id="fCartLT" checked> Guardarla en una cartera aparte «Letras del Tesoro» (mismo titular: la renta se calcula junto con tus acciones)</label>`:''}
+      ${(()=>{ const t=titularActivo(); const cs=(t&&!editando?carterasDe(t):store.carteras); const varios=titulares().length>1;
+        return cs.length>1||(varios&&!t)?`<label>Cartera<select id="fCart">${cs.map(c=>`<option value="${esc(c.id)}" ${c.id===cartDefault(editando)?'selected':''}>${varios&&!t?esc(titularDe(c))+' · ':''}${esc(c.nombre)}</option>`).join('')}</select></label>`:''; })()}
+      ${LETRAS.includes(t)&&!editando&&!cartLetras()?`<label class="rad" style="grid-column:1/-1"><input type="checkbox" id="fCartLT" checked> Guardarla en una cartera aparte «Letras del Tesoro» de ${esc(titularActivo()||titularPrincipal())} (la renta se calcula junto con sus acciones)</label>`:''}
       <label>ISIN (opcional)<input id="fIsin" autocomplete="off" placeholder="ES0113900J37" value="${esc(m.isin||'')}"></label>
       <label>Nota o motivo (opcional)<input id="fNota" autocomplete="off" placeholder="Por qué compras o vendes, bróker…" value="${esc(m.nota||'')}"></label>
       ${m.hint&&m.op===t&&!editando?`<p class="hint">${esc(m.hint)}</p>`:''}
@@ -2830,7 +2852,8 @@ function renderMovs(R){
       o.bruto=0;o.retencion=0;
     }
     if(demo) empezarSilencioso();
-    if(LETRAS.includes(t)&&!editando&&$('fCartLT')&&$('fCartLT').checked&&!cartLetras()){ const id='c'+uid(); store.carteras.push({id,nombre:'Letras del Tesoro',fiscal:'conjunto'}); o.cartera=id; if(store.activa!=='todas') store.activa='todas'; }
+    if(LETRAS.includes(t)&&!editando&&$('fCartLT')&&$('fCartLT').checked&&!cartLetras()){ const tt=titularActivo()||titularPrincipal(), p=titularPrincipal();
+      const id='c'+uid(); store.carteras.push({id,nombre:'Letras del Tesoro'+(tt===p?'':' · '+tt),fiscal:'conjunto',titular:tt}); fijarTitulares(p); o.cartera=id; store.activa='tit:'+tt; }
     if(editando && !demo){Object.assign(state.movs.find(x=>x.id===editId),o);editId=null;toast('Cambios guardados');}
     else {const seq=Math.max(0,...store.movs.map(x=>x.seq||0))+1; store.movs.push(Object.assign({id:uid(),seq},o)); toast(TIPO_TXT[t]+' añadida');}
     editId=null; prefill=null;

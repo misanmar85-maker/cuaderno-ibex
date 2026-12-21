@@ -1,5 +1,5 @@
 // Cartera de Inversiones (JASZ): funciona sin conexión. Sube VERSION al publicar cambios.
-const VERSION = 'jasz-cartera-v10';
+const VERSION = 'jasz-cartera-v11';
 // Librerías de Excel y PDF: se guardan para que funcionen sin conexión.
 const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 const APP = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
