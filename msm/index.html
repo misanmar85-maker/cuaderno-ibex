@@ -456,12 +456,31 @@ body.oculto .hero-spark svg{filter:blur(6px)}
 .alerts li.al-fold{padding:6px 12px}
 .al-fold details.sub-fold>summary{color:var(--warn);width:100%}
 .alerts.al-sub li{background:var(--surface);padding:8px 10px;font-size:.85rem}
+/* v2.18 · Selector de cartera en la cabecera */
+.h-tit{position:relative;min-width:0;display:flex;flex-direction:column;gap:2px}
+.h-app{font-size:.82rem;color:var(--muted);font-weight:500}
+.cart-sw{appearance:none;border:0;background:none;color:var(--fg);font:inherit;letter-spacing:inherit;padding:2px 8px 2px 0;margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;border-radius:10px;max-width:100%;text-align:left}
+.cart-sw span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cart-sw svg{flex:none;width:22px;height:22px;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px;transition:transform .15s}
+.cart-sw[aria-expanded="true"] svg{transform:rotate(180deg)}
+.cart-sw:hover span{color:var(--accent)}
+.cart-sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cart-menu{position:absolute;top:100%;left:0;z-index:40;margin-top:8px;width:min(340px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 40px rgba(15,23,42,.18);padding:8px;display:flex;flex-direction:column;gap:2px}
+.cm-l{font-size:.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:6px 10px 4px}
+.cm-i{appearance:none;border:0;background:none;color:var(--fg);font:inherit;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-radius:12px;cursor:pointer}
+.cm-i span{display:flex;flex-direction:column;min-width:0}.cm-i b{font-weight:600;font-size:.95rem}.cm-i small{color:var(--muted);font-size:.78rem}
+.cm-i[aria-current="true"]{background:var(--accent-soft)}.cm-i svg{width:20px;height:20px;color:var(--accent);flex:none}
+.cm-i:hover,.cm-i:focus-visible{background:var(--sunk);outline:none}
+.cm-n{margin:4px 10px;font-size:.78rem;color:var(--muted)}
+.cm-g{appearance:none;border:0;border-top:1px solid var(--line);background:none;color:var(--accent);font:600 .88rem var(--f-body);text-align:left;padding:12px 10px 6px;margin-top:4px;cursor:pointer}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <h1><small>Registro privado · Mercado continuo</small>Cartera de Inversiones</h1>
+    <div class="h-tit"><small class="h-app">Cartera de Inversiones</small>
+      <h1><button class="cart-sw" id="cartSw" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="cartMenu"><span id="cartSwN">Cartera de Inversiones</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
+      <div class="cart-menu" id="cartMenu" hidden></div></div>
     <div class="top-right"><div class="status" id="status"><span class="dot" id="statusDot"></span><span id="statusTxt">Cargando…</span></div><button class="btn ghost small eye" id="btnOjo" type="button" aria-pressed="false"></button><button class="btn ghost small eye" id="btnLock" type="button" hidden title="Bloquear la app ahora"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Bloquear</button></div>
   </header>
   <div class="cart-bar" id="cartBar"></div>
@@ -491,7 +510,7 @@ body.oculto .hero-spark svg{filter:blur(6px)}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = '2.17 · 21/12/2026 · MSM';
+const APP_VERSION = '2.18 · 21/12/2026 · MSM';
 const IBEX35 = [["ACS", "ACS, Actividades de Construcción y Servicios"], ["ANA", "Acciona"], ["ANE", "Acciona Energía"], ["ACX", "Acerinox"], ["AENA", "Aena"], ["AMS", "Amadeus IT Group"], ["MTS", "ArcelorMittal"], ["BBVA", "BBVA (Banco Bilbao Vizcaya Argentaria)"], ["SAB", "Banco Sabadell"], ["SAN", "Banco Santander"], ["BKT", "Bankinter"], ["CABK", "CaixaBank"], ["CLNX", "Cellnex Telecom"], ["ENG", "Enagás"], ["ELE", "Endesa"], ["FER", "Ferrovial"], ["FDR", "Fluidra"], ["GRF", "Grifols"], ["IAG", "IAG (International Airlines Group)"], ["IBE", "Iberdrola"], ["ITX", "Inditex"], ["IDR", "Indra Sistemas"], ["COL", "Inmobiliaria Colonial"], ["ROVI", "Laboratorios Farmacéuticos Rovi"], ["LOG", "Logista"], ["MAP", "Mapfre"], ["MRL", "Merlin Properties"], ["NTGY", "Naturgy Energy"], ["PUIG", "Puig Brands"], ["RED", "Redeia (Red Eléctrica)"], ["REP", "Repsol"], ["SCYR", "Sacyr"], ["SLR", "Solaria Energía y Medio Ambiente"], ["TEF", "Telefónica"], ["UNI", "Unicaja Banco"]];
 /* Resto del Mercado Continuo con precio en Google Finance (comprobado el 26/10/2026). No incluye BME Growth ni
    empresas suspendidas o sin datos en Google (Urbar, Minerales y Productos Derivados, Digi, Cleop, Nyesa, Urbas, CAM). */
@@ -2134,8 +2153,27 @@ function grupoFiscal(){
 }
 function movsFiscales(){ const g=grupoFiscal(); return store.movs.filter(m=>g.ids.includes(m.cartera)); }
 function cartDefault(ed){ if(ed&&carteraDe(ed.cartera)) return ed.cartera; if(!ed&&LETRAS.includes(tipoForm)&&cartLetras()) return cartLetras().id; return store.activa!=='todas'&&carteraDe(store.activa)?store.activa:store.carteras[0].id; }
+/* v2.18 · Selector de cartera en la cabecera: el título es el nombre de la cartera que ves; al tocarlo, eliges otra. */
+function nombreVista(){ if(demo) return 'Cartera de ejemplo'; if(!store||!store.carteras||!store.carteras.length) return 'Cartera de Inversiones';
+  if(store.activa==='todas') return 'Todas las carteras'; return (carteraDe(store.activa)||store.carteras[0]).nombre||'Mi cartera'; }
+function cerrarCartMenu(){ const m=$('cartMenu'), b=$('cartSw'); if(m) m.hidden=true; if(b) b.setAttribute('aria-expanded','false'); }
+function pintarCartMenu(){
+  const m=$('cartMenu'); if(!m) return;
+  const cuenta=id=>store.movs.filter(x=>x.cartera===id).length;
+  const ops=(store.carteras.length>1?[['todas','Todas las carteras',store.movs.length+' mov. en total']]:[])
+    .concat(store.carteras.map(c=>[c.id,c.nombre,cuenta(c.id)+' mov.'+(c.fiscal==='independiente'?' · fiscal independiente':'')]));
+  m.innerHTML=(demo?'<p class="cm-n">Ahora ves datos de ejemplo. Cuando empieces con tu cartera podrás crear y elegir tus carteras aquí.</p>':
+    `<div class="cm-l">Ver cartera</div>${ops.map(([id,n,sub])=>`<button type="button" class="cm-i" data-cm="${esc(id)}" aria-current="${store.activa===id||(store.carteras.length<2)}"><span><b>${esc(n)}</b><small>${esc(sub)}</small></span>${store.activa===id||store.carteras.length<2?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>':''}</button>`).join('')}
+    ${store.carteras.length>1?`<p class="cm-n">Cálculo fiscal: ${esc(grupoFiscal().nombre)}</p>`:''}`)
+    +`<button type="button" class="cm-g" id="cmGest">Crear o renombrar carteras ›</button>`;
+  m.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{ cerrarCartMenu(); if(store.carteras.length<2||store.activa===b.dataset.cm) return; store.activa=b.dataset.cm; editId=null; borrarId=null; if(!demo) guardar(); render(); toast('Viendo: '+nombreVista()); });
+  $('cmGest').onclick=()=>{ cerrarCartMenu(); tab='copia'; fold['a-cart']=true; guardarFold(); render(); setTimeout(()=>{ const p=$('carterasPanel'); if(p) p.scrollIntoView({behavior:'smooth',block:'start'}); },60); };
+}
 function renderCartBar(){
+  const sw=$('cartSwN'); if(sw){ sw.textContent=nombreVista(); }
+  const mm=$('cartMenu'); if(mm&&!mm.hidden) pintarCartMenu();
   const el=$('cartBar'); if(!el) return;
+  el.innerHTML=''; el.hidden=true; return; // v2.18: sustituida por el selector de la cabecera
   if(store.carteras.length<2){ el.innerHTML=''; el.hidden=true; return; }
   el.hidden=false;
   const ops=[['todas','Todas']].concat(store.carteras.map(c=>[c.id,c.nombre]));
@@ -3294,6 +3332,9 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab
 document.addEventListener('click',e=>{ if(!e.target.closest('[data-des-evo]')) return;
   const h2=[...document.querySelectorAll('#v-resumen [data-pl="p-evo"] h2')][0]; if(!h2) return; const p=h2.closest('[data-pl]');
   if(p.classList.contains('pl-cerrado')) h2.click(); p.scrollIntoView({behavior:'smooth',block:'start'}); });
+$('cartSw').onclick=e=>{ e.stopPropagation(); const m=$('cartMenu'); const abrir=m.hidden; if(abrir){ pintarCartMenu(); m.hidden=false; $('cartSw').setAttribute('aria-expanded','true'); const p=m.querySelector('[aria-current="true"]')||m.querySelector('button'); if(p) p.focus(); } else cerrarCartMenu(); };
+document.addEventListener('click',e=>{ const m=$('cartMenu'); if(m&&!m.hidden&&!e.target.closest('#cartMenu,#cartSw')) cerrarCartMenu(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('cartMenu').hidden){ cerrarCartMenu(); $('cartSw').focus(); } });
 new MutationObserver(plegables).observe(document.querySelector('.wrap')||document.body,{childList:true,subtree:true});
 
 /* v2.14 · Buscar actualizaciones: compara la versión publicada con la instalada y, si hay una nueva,
