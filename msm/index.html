@@ -453,6 +453,8 @@ details.fold>summary:hover,.pl-h:hover{background:transparent}
 body.oculto .hero-spark svg{filter:blur(6px)}
 .cv-sum .des-link .k::after{content:' ›';color:var(--accent);font-weight:600}
 /* v2.22 · Selector de año */
+.aa-falta>div{min-width:0;flex:1 1 100%;display:flex;flex-direction:column;gap:10px}
+.aa-falta code{overflow-wrap:anywhere}
 .seg.anios{width:100%;overflow-x:auto;scrollbar-width:none;position:relative}
 .seg.anios::-webkit-scrollbar{display:none}
 .seg.anios button{flex:0 0 auto;min-height:40px}
@@ -1219,7 +1221,7 @@ function graficoAnioAnio(A){
   return `<div class="aa-graf">
     <div class="aa-leg"><span><i style="background:var(--muted);opacity:.45"></i>Lo que traías</span><span><i style="background:var(--accent)"></i>Dinero nuevo</span><span><i style="background:var(--gain)"></i>Ganancia del año</span><span><i style="background:var(--loss)"></i>Pérdida del año</span>${conIdx?'<span><i style="background:var(--fg);height:3px;vertical-align:2px"></i>Habrías acabado con el IBEX</span>':''}<span><i class="ln" style="border-color:var(--warn)"></i>Tu beneficio acumulado</span>${conIdx?'<span><i class="ln" style="border-color:var(--muted);border-top-style:dashed"></i>IBEX acumulado</span>':''}</div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Valor de tu cartera a fin de cada año y beneficio acumulado frente al IBEX 35">${h}</svg>
-    <p class="note" style="margin:4px 0 0">Barras: valor a 31/12 (eje izquierdo). Líneas: beneficio acumulado desde el principio (eje derecho, con otra escala). Toca un año para ver su detalle.</p>
+    <p class="note" style="margin:4px 0 0">Barras: valor a 31/12 (eje izquierdo). Líneas: beneficio acumulado ${A.some(a=>a.faltan.length)?'solo de los años que se ven':'desde el principio'} (eje derecho, con otra escala). Toca un año para ver su detalle.</p>
     <div class="aa-det" id="aaDet" hidden></div>
   </div>`;
 }
@@ -1233,6 +1235,34 @@ function wireAnioAnio(root){
     det.innerHTML=`<b>${a.y}${a.enCurso?' (en curso)':''}</b> · empezaste con ${eur(a.V0)}, ${p.net>=0?'metiste '+eur(p.net):'sacaste '+eur(-p.net)} y ${a.g>=0?'ganaste':'perdiste'} <span class="${cls(a.g)}">${eur(Math.abs(a.g))} (${pct(a.p)})</span>: acabaste con ${eur(a.V1)}.${isFinite(a.gI)?` Con el IBEX habrías ${a.gI>=0?'ganado':'perdido'} <span class="${cls(a.gI)}">${eur(Math.abs(a.gI))} (${pct(a.pI)})</span>.`:''} Beneficio acumulado hasta ese año: <span class="${cls(p.acu)}">${sgn(p.acu)}</span>${isFinite(p.acuI)?` · IBEX ${sgn(p.acuI)}`:''}.`;
   });
 }
+/* v2.22 · Qué cierres faltan para poder calcular todos los años, y las fórmulas que los traen a tu hoja de Google */
+let faltaHist=null;
+function cierresQueFaltan(R,hoy){
+  const acc=R.ord.filter(m=>!esLetra(m)), y0=+R.primera.slice(0,4), yH=+hoy.slice(0,4), F=[];
+  [...new Set(acc.map(m=>m.valor))].forEach(t=>{ const an=[]; for(let y=y0;y<yH;y++) if(titulosEn(acc,t,`${y+1}-01-01`)>1e-9&&!(cierreValor(t,`${y}-12-31`)>0)) an.push(y);
+    if(an.length){ const h=histPrecios[t]; F.push({t,an,desde:h&&h.length?h[0][0]:'',ini:+acc.find(m=>m.valor===t).fecha.slice(0,4)}); } });
+  const i0=indice.h.length?indice.h[0][0]:'';
+  return {F,idx:!i0||i0>R.primera?{desde:i0,ini:y0}:null};
+}
+const formulaHist=(t,y,modo)=>`=GOOGLEFINANCE("BME:${t}";"close";DATE(${y};1;1);TODAY();"${modo}")`;
+function panelCierresFaltan(R,hoy,A){
+  const X=cierresQueFaltan(R,hoy); faltaHist=X; if(!X.F.length) return '';
+  const sin=A.filter(a=>a.faltan.length).map(a=>a.y).sort((a,b)=>a-b), con=A.length-sin.length;
+  return `<div class="banner aa-falta"><div><p><b>${con?`Solo se pueden calcular ${con} de ${A.length} años.`:'Todavía no se puede calcular ningún año.'}</b> ${sin.length===1?'Falta':'Faltan'} ${sin.join(', ')} porque tu hoja de precios no tiene el valor de tus acciones a 31 de diciembre de esos años. Las ventas y los dividendos de todos los años sí están en «Beneficio por año».</p>
+    <details data-fold="aaF"${fold.aaF?' open':''}><summary><b>Cómo completarlos</b></summary><ol class="note-list">
+      <li>Pulsa «Copiar fórmulas». Lleva los valores a los que les falta histórico.</li>
+      <li>En tu hoja de Google, abre la pestaña con el histórico de precios y ponte en la <b>fila 1</b> de la primera columna libre, a la derecha de todo (nunca antes de la J si es la pestaña de los precios).</li>
+      <li>Pega. No borres nada: si un valor sale dos veces, la app usa el de más a la derecha.</li>
+      ${X.idx?`<li>Para comparar también con el IBEX, en la celda <b>E1</b> de la pestaña de los precios pon <code>${esc(formulaHist(IDX_TICKER,X.idx.ini,'DAILY'))}</code></li>`:''}
+      <li>Espera unos minutos a que Google publique los cambios y pulsa «Actualizar precios» en Cartera.</li></ol>
+      <ul class="note-list">${X.F.map(f=>`<li><b>${esc(nombre(f.t)||f.t)}</b>: ${f.desde?'tienes datos desde el '+fmtD(f.desde):'sin histórico'}; falta el cierre de ${f.an.join(', ')}.</li>`).join('')}</ul></details>
+    <div class="actions"><button class="btn small" type="button" id="aaCop">Copiar fórmulas</button></div></div></div>`;
+}
+function wireCierresFaltan(root){ const b=root.querySelector('#aaCop'); if(!b||!faltaHist) return;
+  b.onclick=async()=>{ const F=faltaHist.F, txt=F.map(f=>f.t+'\tclose').join('\t')+'\n'+F.map(f=>formulaHist(f.t,f.ini,'WEEKLY')+'\t').join('\t');
+    try{ await navigator.clipboard.writeText(txt); toast('Fórmulas copiadas: pégalas en tu hoja'); }
+    catch(e){ const a=document.createElement('textarea'); a.value=txt; document.body.appendChild(a); a.select(); const ok=document.execCommand('copy'); a.remove(); toast(ok?'Fórmulas copiadas: pégalas en tu hoja':'No se pudo copiar'); } };
+}
 function panelAnioAnio(R,hoy){
   const A=anioAnio(R,hoy); if(!A.length) return '';
   const algunFalta=A.some(a=>a.faltan.length);
@@ -1243,6 +1273,7 @@ function panelAnioAnio(R,hoy){
       <div class="px">${ok?`<div class="${cls(a.g)}">${sgn(a.g)}</div><div class="d ${cls(a.g)}">${pct(a.p)}</div>${chip?`<div style="margin-top:4px">${chip}</div>`:''}`:'<div class="muted">—</div>'}</div><span></span></div>`; };
   return `<details class="panel fold" data-fold="anio"${fold.anio?' open':''}><summary><span class="fold-t">Rentabilidad año a año</span><span class="fold-s">frente al IBEX 35</span></summary>
     <div class="fold-b">
+    ${panelCierresFaltan(R,hoy,A)}
     <div>${graficoAnioAnio(A)}</div>
     <div class="mk-list">${A.map(fila).join('')}</div>
     <p class="note">Cada año cuenta lo que ha variado tu cartera de acciones (precio, ventas y venta de derechos, con comisiones), sin dividendos, para compararlo de forma justa con el IBEX, que tampoco los incluye. La etiqueta de la derecha es la diferencia en puntos: en verde, mejor que el IBEX.</p>
@@ -2680,7 +2711,7 @@ async function actualizarPrecios(silencioso){
     /* Histórico semanal en otra pestaña de la hoja (celda D1 = «hist:<gid>»): se descarga como mucho una vez al día */
     const gidF=filas.find(f=>/^hist:\d+$/.test(String(f[3]||'').trim()));
     if(gidF){ const gid=String(gidF[3]).trim().slice(5); const edad=ajustes.histAct?Date.now()-Date.parse(ajustes.histAct):Infinity;
-      if(edad>20*3600*1000||!Object.keys(histPrecios).length){ try{
+      if(!silencioso||edad>20*3600*1000||!Object.keys(histPrecios).length){ try{
         const u=new URL(ajustes.csvUrl); u.searchParams.set('gid',gid); u.searchParams.set('single','true'); u.searchParams.set('output','csv'); u.searchParams.set('_',Date.now());
         const rh=await fetch(u.toString(),{cache:'no-store'}); if(rh.ok){ const h2=leerHistPrecios(parseCSV(await rh.text()),0);
           if(Object.keys(h2).length>=5){ histPrecios=h2; ajustes.histAct=new Date().toISOString(); try{localStorage.setItem(HPKEY,JSON.stringify(h2));}catch(e){} } }
@@ -2922,7 +2953,7 @@ function renderResumen(R,hoy){
   centrarChips(el);
   wireEvolucion();
   wireDesgloses(el);
-  wireAnioAnio(el);
+  wireAnioAnio(el); wireCierresFaltan(el);
   wireFolds();
 }
 
