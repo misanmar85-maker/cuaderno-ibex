@@ -513,7 +513,7 @@ body.oculto .hero-spark svg{filter:blur(6px)}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = '2.20 · 21/12/2026 · MSM';
+const APP_VERSION = '2.21 · 25/12/2026 · MSM';
 const IBEX35 = [["ACS", "ACS, Actividades de Construcción y Servicios"], ["ANA", "Acciona"], ["ANE", "Acciona Energía"], ["ACX", "Acerinox"], ["AENA", "Aena"], ["AMS", "Amadeus IT Group"], ["MTS", "ArcelorMittal"], ["BBVA", "BBVA (Banco Bilbao Vizcaya Argentaria)"], ["SAB", "Banco Sabadell"], ["SAN", "Banco Santander"], ["BKT", "Bankinter"], ["CABK", "CaixaBank"], ["CLNX", "Cellnex Telecom"], ["ENG", "Enagás"], ["ELE", "Endesa"], ["FER", "Ferrovial"], ["FDR", "Fluidra"], ["GRF", "Grifols"], ["IAG", "IAG (International Airlines Group)"], ["IBE", "Iberdrola"], ["ITX", "Inditex"], ["IDR", "Indra Sistemas"], ["COL", "Inmobiliaria Colonial"], ["ROVI", "Laboratorios Farmacéuticos Rovi"], ["LOG", "Logista"], ["MAP", "Mapfre"], ["MRL", "Merlin Properties"], ["NTGY", "Naturgy Energy"], ["PUIG", "Puig Brands"], ["RED", "Redeia (Red Eléctrica)"], ["REP", "Repsol"], ["SCYR", "Sacyr"], ["SLR", "Solaria Energía y Medio Ambiente"], ["TEF", "Telefónica"], ["UNI", "Unicaja Banco"]];
 /* Resto del Mercado Continuo con precio en Google Finance (comprobado el 26/10/2026). No incluye BME Growth ni
    empresas suspendidas o sin datos en Google (Urbar, Minerales y Productos Derivados, Digi, Cleop, Nyesa, Urbas, CAM). */
@@ -1758,7 +1758,7 @@ function tipoImp(s){ const t=nrm(s);
   if(/dividend|cupon|reparto|prima/.test(t)) return 'dividendo';
   return ''; }
 const IMP_GEN=new Set(['banco','grupo','group','sa','s','a','corporacion','compania','cia','de','del','la','el','los','las','y','e','internacional','international','holding','holdings','sociedad','inc','plc','nv','se','ag','ord','ordinarias','acciones','accion','espana','spain','sme','socimi']);
-const IMP_ALIAS={'renta corporacion':'REN','arima':'ARM','grifols b':'GRF.P','grifols clase b':'GRF.P','coca cola':'CCEP','mediaset':'MFEA','mediaforeurope':'MFEA','construcciones y auxiliar':'CAF','fomento de construcciones':'FCC','general de alquiler':'GAM','distribuidora internacional':'DIA','obrascon':'OHLA','pharma mar':'PHM','global dominion':'DOM','inmobiliaria del sur':'ISUR','laboratorio reig':'RJF','laboratorios reig':'RJF','promotora de informaciones':'PRS','nueva expresion textil':'NXT','dogi':'NXT','renta 4':'R4','melia':'MEL','tr hotel':'TRH','tecnicas reunidas':'TRE','compania espanola de viviendas':'CEV','desarrollos especiales':'DESA','aedas':'AEDAS','neinor':'HOME','industria de diseno textil':'ITX','international consolidated airlines':'IAG','red electrica':'RED','gas natural':'NTGY','arcelor':'MTS','laboratorios rovi':'ROVI','rovi':'ROVI','bbva':'BBVA','banco bilbao vizcaya':'BBVA','caixabank':'CABK','merlin':'MRL','colonial':'COL','acs':'ACS'};
+const IMP_ALIAS={'renta corporacion':'REN','arima':'ARM','grifols b':'GRF.P','grifols clase b':'GRF.P','coca cola':'CCEP','mediaset':'MFEA','mediaforeurope':'MFEA','construcciones y auxiliar':'CAF','fomento de construcciones':'FCC','general de alquiler':'GAM','distribuidora internacional':'DIA','obrascon':'OHLA','pharma mar':'PHM','global dominion':'DOM','inmobiliaria del sur':'ISUR','laboratorio reig':'RJF','laboratorios reig':'RJF','promotora de informaciones':'PRS','nueva expresion textil':'NXT','dogi':'NXT','renta 4':'R4','melia':'MEL','tr hotel':'TRH','tecnicas reunidas':'TRE','compania espanola de viviendas':'CEV','desarrollos especiales':'DESA','aedas':'AEDAS','neinor':'HOME','industria de diseno textil':'ITX','international consolidated airlines':'IAG','red electrica':'RED','gas natural':'NTGY','arcelor':'MTS','arcelormital':'MTS','b sabadell':'SAB','bco sabadell':'SAB','b santander':'SAN','bco santander':'SAN','inm colonial':'COL','laboratorios rovi':'ROVI','rovi':'ROVI','bbva':'BBVA','banco bilbao vizcaya':'BBVA','caixabank':'CABK','merlin':'MRL','colonial':'COL','acs':'ACS'};
 function impToks(x){ return nrm(x).replace(/[^a-z0-9 ]/g,' ').split(' ').filter(w=>w&&!IMP_GEN.has(w)); }
 function valorImp(s){
   const raw=String(s??'').trim(); if(!raw) return {t:'',ok:false};
@@ -1796,7 +1796,67 @@ async function leerArchivoImp(file){
   }
   return analizarFilas(filasDeTexto((await file.text()).replace(/^﻿/,'')));
 }
+/* v2.21 · Formato «una fila por operación»: cada fila lleva la compra y, si está cerrada, su venta; los dividendos van en
+   una tabla aparte a la derecha. Los importes son totales (no precios). Lo que el archivo no aclara se avisa en la vista previa. */
+function mapOperaciones(row){
+  const H=row.map(nrm), ix=(re,desde=0)=>H.findIndex((t,i)=>i>=desde&&re.test(t));
+  const m={fc:ix(/^fecha (de )?compra$/),fv:ix(/^fecha (de )?venta$/),tit:ix(/^(n[ºo°.]*|num(ero)?\.?|cantidad)( de)? ?(acciones|titulos)$|^titulos$/),emp:ix(/^(acciones|accion|valor|empresa|compania|nombre)$/),
+    vc:ix(/^(valor|importe|total)( de)? compra$/),vv:ix(/^(valor|importe|total)( de)? venta$/),pg:ix(/^total p ?[oy\/] ?g$|^(resultado|ganancia|beneficio)/),bro:ix(/broker|entidad/),dEmp:-1,dImp:-1,dFec:-1};
+  if([m.fc,m.fv,m.tit,m.emp,m.vc,m.vv].some(i=>i<0)) return null;
+  const fin=Math.max(m.fc,m.fv,m.tit,m.emp,m.vc,m.vv)+1, dE=ix(/^(acciones|accion|valor|empresa|compania|nombre)$/,fin), dI=ix(/^(dividendos?|importe)( |$)/,fin), dF=ix(/^fecha/,fin);
+  if(dE>=0&&dI>=0&&dF>=0) Object.assign(m,{dEmp:dE,dImp:dI,dFec:dF});
+  return m;
+}
+const esFinde=f=>{const d=new Date(f+'T12:00:00Z').getUTCDay(); return d===0||d===6;};
+function analizarOperaciones(rows,hi,c){
+  const out=[], vacio=v=>String(v??'').trim()==='', FIN='cae en fin de semana: revisa la fecha';
+  const nuevo=(tipo,fecha,valor,extra)=>Object.assign({tipo,fecha,valor,isin:'',titulos:0,precio:0,gastos:0,bruto:0,retencion:0,nuevas:0,antiguas:0,ratio:0,nota:''},extra);
+  const empresa=(txt,avisos,errores)=>{ const v=valorImp(txt); if(!v.t) errores.push('falta el valor'); else if(!v.ok) avisos.push('no reconozco «'+String(txt).slice(0,30)+'»: se guarda como '+v.t); return v.t; };
+  for(let i=hi+1;i<rows.length;i++){
+    const r=rows[i]||[], n=i+1;
+    if([c.fc,c.fv,c.tit,c.emp,c.vc,c.vv].some(k=>!vacio(r[k]))){
+      const base=[], eBase=[], t=empresa(r[c.emp],base,eBase), tit=numImp(r[c.tit]), imp=numImp(r[c.vc]), fc=fechaImp(r[c.fc]);
+      const nota=c.bro>=0&&!vacio(r[c.bro])?'Bróker: '+String(r[c.bro]).trim().slice(0,60):'';
+      if(!(tit>0)) eBase.push('faltan los títulos');
+      const eC=eBase.slice(), aC=base.slice();
+      if(!fc) eC.push('fecha de compra no válida'); else if(esFinde(fc)) aC.push(FIN);
+      if(!(imp>0)) eC.push('falta el importe de compra');
+      out.push({n,m:nuevo('compra',fc,t,{titulos:tit||0,precio:imp>0&&tit>0?imp/tit:0,nota}),avisos:aC,errores:eC});
+      if(!vacio(r[c.fv])||!vacio(r[c.vv])){
+        const eV=eBase.slice(), aV=base.slice(), fv=fechaImp(r[c.fv]), iv=numImp(r[c.vv]), pg=c.pg>=0?numImp(r[c.pg]):NaN;
+        if(!fv) eV.push('fecha de venta no válida'); else { if(esFinde(fv)) aV.push(FIN); if(fc&&fv<fc) eV.push('la venta es anterior a la compra'); }
+        if(!(iv>0)) eV.push('falta el importe de venta');
+        if(eC.length&&!eBase.length) eV.push('la compra de esta fila tiene un error');
+        if(isFinite(pg)&&Math.abs(iv-imp-pg)>0.015) aV.push('el resultado de tu Excel ('+EUR.format(pg)+') no coincide con venta menos compra ('+EUR.format(iv-imp)+')');
+        out.push({n,m:nuevo('venta',fv,t,{titulos:tit||0,precio:iv>0&&tit>0?iv/tit:0,nota}),avisos:aV,errores:eV});
+      }
+    }
+    if(c.dEmp>=0&&[c.dEmp,c.dImp,c.dFec].some(k=>!vacio(r[k]))){
+      const avisos=[], errores=[], t=empresa(r[c.dEmp],avisos,errores), imp=numImp(r[c.dImp]), f=fechaImp(r[c.dFec]);
+      if(!f) errores.push('fecha de cobro no válida'); else if(esFinde(f)) avisos.push(FIN);
+      if(!(imp>0)) errores.push('falta el importe del dividendo');
+      out.push({n,m:nuevo('dividendo',f,t),imp,avisos,errores});
+    }
+  }
+  /* Mismo día: primero la compra, para que una venta en el día encuentre sus títulos */
+  const O={compra:0,dividendo:1,venta:2};
+  out.sort((a,b)=>a.m.fecha<b.m.fecha?-1:a.m.fecha>b.m.fecha?1:O[a.m.tipo]-O[b.m.tipo]||a.n-b.n);
+  const compras=out.filter(f=>f.m.tipo==='compra'&&!f.errores.length).map(f=>f.m).concat(store.movs.filter(x=>x.tipo==='compra'));
+  out.forEach(f=>{ if(f.m.tipo==='dividendo'&&!f.errores.length&&!compras.some(x=>x.valor===f.m.valor&&x.fecha<=f.m.fecha)) f.avisos.push('no hay ninguna compra de este valor antes de esa fecha'); });
+  const res={filas:out,formato:'operaciones',divModo:'bruto',cols:['compra','venta','títulos','empresa','importes'].concat(c.bro>=0?['bróker']:[],c.dEmp>=0?['dividendos']:[])};
+  aplicarDivModo(res); return res;
+}
+function divImp(imp,modo){ const b=modo==='neto'?Math.round(imp/0.81*100)/100:imp; return {bruto:b,retencion:modo==='neto'?Math.round((b-imp)*100)/100:Math.round(b*19)/100}; }
+function aplicarDivModo(p){
+  const cerca=(a,b)=>Math.abs((a||0)-b)<0.005;
+  p.filas.forEach(f=>{ const m=f.m;
+    if(m.tipo==='dividendo'&&f.imp>0) Object.assign(m,divImp(f.imp,p.divModo));
+    f.dup=!f.errores.length&&store.movs.some(x=>x.fecha===m.fecha&&x.tipo===m.tipo&&x.valor===m.valor&&(m.tipo==='dividendo'
+      ? ['bruto','neto'].some(k=>cerca(x.bruto,divImp(f.imp,k).bruto))
+      : Math.abs((x.titulos||0)-m.titulos)<1e-6&&Math.abs((x.precio||0)-m.precio)<1e-6)); });
+}
 function analizarFilas(rows){
+  for(let i=0;i<Math.min(rows.length,20);i++){ const c=mapOperaciones(Array.from(rows[i]||[])); if(c) return analizarOperaciones(rows,i,c); }
   let hi=-1, map=null;
   for(let i=0;i<Math.min(rows.length,20);i++){ const m=mapCabecera(rows[i]||[]); if(m.fecha!==undefined && m.valor!==undefined && Object.keys(m).length>=3){ hi=i; map=m; break; } }
   if(hi<0) return null;
@@ -1836,6 +1896,8 @@ function panelImportar(){
   else if(p){
     const ok=p.filas.filter(f=>!f.errores.length&&!f.dup), conAv=ok.filter(f=>f.avisos.length), err=p.filas.filter(f=>f.errores.length), dup=p.filas.filter(f=>f.dup);
     cuerpo=`<p class="note">Archivo <b>${esc(p.archivo)}</b>${p.hoja?' · hoja «'+esc(p.hoja)+'»':''}. Columnas reconocidas: ${p.cols.map(esc).join(', ')}.</p>
+      ${p.formato==='operaciones'?`<div class="mov imp-dest">${p.filas.some(f=>f.m.tipo==='dividendo')?`<label>Los dividendos del archivo son<select id="impDiv"><option value="bruto" ${p.divModo==='bruto'?'selected':''}>Brutos (antes de la retención)</option><option value="neto" ${p.divModo==='neto'?'selected':''}>Netos (lo que ingresó el banco)</option></select></label>`:''}</div>
+      <p class="note"><b>Lo que tu archivo no aclara.</b> Dividendos: se calcula una retención del 19 %; comprueba arriba si son brutos o netos. Comisiones: se guardan a 0 porque se supone que ya están dentro de los importes de compra y venta; si no lo están, edita después cada movimiento. Precio: es el importe dividido entre las acciones. Ventas: la app aplica FIFO (salen primero las acciones más antiguas), así que el resultado de cada venta puede no coincidir con el de tu Excel.</p>`:''}
       <div class="cv-sum"><div><span class="k">Se importarán</span><span class="v pos">${ok.length}</span><span class="s muted">${conAv.length?conAv.length+' con aviso':'sin avisos'}</span></div><div><span class="k">Ya existían</span><span class="v">${dup.length}</span><span class="s muted">se omiten</span></div><div><span class="k">Con error</span><span class="v ${err.length?'neg':''}">${err.length}</span><span class="s muted">se omiten</span></div></div>
       <div class="mk-list imp-list">${p.filas.slice(0,200).map(f=>{const m=f.m;const det=m.tipo==='dividendo'||m.tipo==='derechos'?`bruto ${EUR.format(m.bruto)} · ret. ${EUR.format(m.retencion)}`:m.titulos?`${NUM0.format(m.titulos)} × ${EUR40.format(m.precio)} € · gastos ${EUR.format(m.gastos)}`:'';
         return `<div class="mk-row"><div class="nm"><span class="full">${m.fecha?fmtD(m.fecha):'—'} · ${esc(m.valor||'?')} <span class="chip ${m.tipo||'err'}">${esc(TIPO_CORTO[m.tipo]||'¿?')}</span></span><small style="white-space:normal">fila ${f.n} · ${det}${f.errores.length?' · <span class="neg">'+esc(f.errores.join('; '))+'</span>':''}${f.avisos.length?' · <span class="chip warn">aviso</span> '+esc(f.avisos.join('; ')):''}</small></div><div class="px">${f.errores.length?'<span class="chip err">error</span>':f.dup?'<span class="chip venta">ya existe</span>':'<span class="chip gan">ok</span>'}</div><span></span></div>`;}).join('')}</div>
@@ -1849,7 +1911,7 @@ function panelImportar(){
   }
   return `<div class="panel" id="pImp">
     <h2>Importar movimientos (Excel o CSV)</h2>
-    <p class="note">Carga el Excel o CSV que exporta tu bróker, o uno tuyo. La app busca las columnas por su nombre (fecha, tipo de operación, valor o empresa, títulos, precio, comisiones, importe bruto, retención, nota) y te enseña una vista previa antes de guardar nada. El CSV que descarga esta app también se puede importar.</p>
+    <p class="note">Carga el Excel o CSV que exporta tu bróker, o uno tuyo. La app busca las columnas por su nombre (fecha, tipo de operación, valor o empresa, títulos, precio, comisiones, importe bruto, retención, nota) y te enseña una vista previa antes de guardar nada. También lee un Excel con la compra y la venta en la misma fila y los dividendos en una tabla a la derecha. El CSV que descarga esta app también se puede importar.</p>
     <label>Archivo (.xlsx, .xls o .csv)<input type="file" id="impFile" accept=".xlsx,.xls,.xlsm,.ods,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></label>
     <p class="note" id="impMsg" aria-live="polite"></p>
     ${cuerpo}
@@ -1862,6 +1924,7 @@ function wireImportar(){
     catch(e){ impPrev={error:'No se pudo leer el archivo: '+((e&&e.message)||'formato no reconocido')+'.'}; }
     render(); const p=$('pImp'); if(p) p.scrollIntoView({block:'start'}); };
   const sel=$('impCart'); if(sel) sel.onchange=()=>{ const n=sel.value==='__nueva'; $('impNomL').hidden=!n; $('impFisL').hidden=!n; };
+  const dv=$('impDiv'); if(dv) dv.onchange=()=>{ impPrev.divModo=dv.value; aplicarDivModo(impPrev); render(); const p=$('pImp'); if(p) p.scrollIntoView({block:'start'}); };
   const no=$('impNo'); if(no) no.onclick=()=>{ impPrev=null; render(); };
   const ok=$('impOk'); if(ok) ok.onclick=()=>{
     const err=$('impErr'); let dest=sel.value;
