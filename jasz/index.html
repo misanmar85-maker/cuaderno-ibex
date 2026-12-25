@@ -452,6 +452,14 @@ details.fold>summary:hover,.pl-h:hover{background:transparent}
 .hero-spark:focus-visible{outline:2px solid #fff;outline-offset:3px}
 body.oculto .hero-spark svg{filter:blur(6px)}
 .cv-sum .des-link .k::after{content:' ›';color:var(--accent);font-weight:600}
+/* v2.22 · Selector de año */
+.aa-falta>div{min-width:0;flex:1 1 100%;display:flex;flex-direction:column;gap:10px}
+.aa-falta p{flex:none}
+.aa-falta code{overflow-wrap:anywhere}
+.seg.anios{width:100%;overflow-x:auto;scrollbar-width:none;position:relative}
+.seg.anios::-webkit-scrollbar{display:none}
+.seg.anios button{flex:0 0 auto;min-height:40px}
+.anio-bar{display:flex;flex-direction:column;gap:6px;font-size:.85rem;font-weight:600}
 /* v2.17 · Avisos de concentración plegables */
 .alerts li.al-fold{padding:6px 12px}
 .al-fold details.sub-fold>summary{color:var(--warn);width:100%}
@@ -513,7 +521,7 @@ body.oculto .hero-spark svg{filter:blur(6px)}
 <script>
 (function(){
 "use strict";
-const APP_VERSION = '2.20 · 21/12/2026 · JASZ';
+const APP_VERSION = '2.22 · 25/12/2026 · JASZ';
 const IBEX35 = [["ACS", "ACS, Actividades de Construcción y Servicios"], ["ANA", "Acciona"], ["ANE", "Acciona Energía"], ["ACX", "Acerinox"], ["AENA", "Aena"], ["AMS", "Amadeus IT Group"], ["MTS", "ArcelorMittal"], ["BBVA", "BBVA (Banco Bilbao Vizcaya Argentaria)"], ["SAB", "Banco Sabadell"], ["SAN", "Banco Santander"], ["BKT", "Bankinter"], ["CABK", "CaixaBank"], ["CLNX", "Cellnex Telecom"], ["ENG", "Enagás"], ["ELE", "Endesa"], ["FER", "Ferrovial"], ["FDR", "Fluidra"], ["GRF", "Grifols"], ["IAG", "IAG (International Airlines Group)"], ["IBE", "Iberdrola"], ["ITX", "Inditex"], ["IDR", "Indra Sistemas"], ["COL", "Inmobiliaria Colonial"], ["ROVI", "Laboratorios Farmacéuticos Rovi"], ["LOG", "Logista"], ["MAP", "Mapfre"], ["MRL", "Merlin Properties"], ["NTGY", "Naturgy Energy"], ["PUIG", "Puig Brands"], ["RED", "Redeia (Red Eléctrica)"], ["REP", "Repsol"], ["SCYR", "Sacyr"], ["SLR", "Solaria Energía y Medio Ambiente"], ["TEF", "Telefónica"], ["UNI", "Unicaja Banco"]];
 /* Resto del Mercado Continuo con precio en Google Finance (comprobado el 26/10/2026). No incluye BME Growth ni
    empresas suspendidas o sin datos en Google (Urbar, Minerales y Productos Derivados, Digi, Cleop, Nyesa, Urbas, CAM). */
@@ -553,8 +561,13 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 const SUGERENCIAS = ['SAN','BBVA','ITX','IBE','TEF','REP','CABK','AENA','AMS','FER','ACS','ELE','NTGY','RED','CLNX','IAG','GRF','MAP','SAB','BKT','UNI','ENG','MRL','ACX','FDR','IDR','SCYR','COL','LOG','ROVI','SLR','ANA','ANE','MTS','PUIG'];
 
 /* Escala del ahorro, territorio común, desde 1/1/2025 (Ley 7/2024). Estatal + autonómica. */
-const ESCALA_AHORRO = [[6000,.19],[50000,.21],[200000,.23],[300000,.27],[Infinity,.30]];
-function cuotaAhorro(base){if(base<=0)return 0;let prev=0,c=0;for(const [lim,t] of ESCALA_AHORRO){if(base>prev){c+=(Math.min(base,lim)-prev)*t;prev=lim;}else break;}return c;}
+/* v2.22 · Escala del ahorro de cada ejercicio (art. 66 y 76 LIRPF, territorio común). Antes de 2016 se usa la de 2016. */
+const ESCALAS_AHORRO = [[2025,[[6000,.19],[50000,.21],[200000,.23],[300000,.27],[Infinity,.30]]],[2023,[[6000,.19],[50000,.21],[200000,.23],[300000,.27],[Infinity,.28]]],[2021,[[6000,.19],[50000,.21],[200000,.23],[Infinity,.26]]],[0,[[6000,.19],[50000,.21],[Infinity,.23]]]];
+const escalaAhorro = anio => ESCALAS_AHORRO.find(([desde])=>Number(anio||9999)>=desde)[1];
+const txtEscala = anio => escalaAhorro(anio).map(([lim,t],i,E)=>`${Math.round(t*100)} % ${lim===Infinity?'en adelante':'hasta '+NUM0.format(lim)+' €'}`).join(', ');
+/* Límite de compensación entre ganancias y rendimientos (art. 49 y disp. transitoria 12.ª LIRPF) */
+const limiteCompensa = anio => ({2015:.10,2016:.15,2017:.20})[anio]||.25;
+function cuotaAhorro(base,anio){if(base<=0)return 0;let prev=0,c=0;for(const [lim,t] of escalaAhorro(anio)){if(base>prev){c+=(Math.min(base,lim)-prev)*t;prev=lim;}else break;}return c;}
 
 /* ---------- Datos de ejemplo (no son cotizaciones reales) ---------- */
 function ejemplo(){
@@ -1047,14 +1060,14 @@ function calcular(movs, precios, hoy){
     // 1) Pérdidas de años anteriores contra el saldo positivo de G/P
     for(const x of arrastre){ if(gp<=0) break; const u=Math.min(x.importe,gp); x.importe-=u; gp-=u; arrUsado+=u; }
     // 2) Pérdidas de años anteriores contra hasta el 25 % de los dividendos
-    let limite=.25*rcm;
+    const pLim=limiteCompensa(y); a.pLim=pLim; let limite=pLim*rcm;
     for(const x of arrastre){ if(limite<=0) break; const u=Math.min(x.importe,limite); x.importe-=u; limite-=u; rcm-=u; arrUsado+=u; }
     // 3) Saldo negativo del propio año contra el 25 % restante de dividendos
     let pendiente=0;
     if(gp<0){ compensa=Math.min(-gp, Math.max(0,limite)); rcm-=compensa; pendiente=-gp-compensa; gp=0; }
     a.arrUsado=arrUsado; a.compensa=compensa; a.pendiente=pendiente;
-    if(rcmNeg>0&&gp>0){const c=Math.min(rcmNeg,.25*gp); gp-=c; rcmNeg-=c; a.compRCM=c;} a.rcmPend=rcmNeg;
-    a.base=Math.max(0,gp)+rcm; a.cuota=cuotaAhorro(a.base); a.resultado=a.cuota-a.divRet-a.derRet;
+    if(rcmNeg>0&&gp>0){const c=Math.min(rcmNeg,pLim*gp); gp-=c; rcmNeg-=c; a.compRCM=c;} a.rcmPend=rcmNeg;
+    a.base=Math.max(0,gp)+rcm; a.cuota=cuotaAhorro(a.base,y); a.resultado=a.cuota-a.divRet-a.derRet;
     arrastre = arrastre.filter(x=>x.importe>0.005);
     if(pendiente>0.005) arrastre.push({anio:y,importe:pendiente});
     a.arrastreSiguiente = arrastre.reduce((s,x)=>s+x.importe,0);
@@ -1209,7 +1222,7 @@ function graficoAnioAnio(A){
   return `<div class="aa-graf">
     <div class="aa-leg"><span><i style="background:var(--muted);opacity:.45"></i>Lo que traías</span><span><i style="background:var(--accent)"></i>Dinero nuevo</span><span><i style="background:var(--gain)"></i>Ganancia del año</span><span><i style="background:var(--loss)"></i>Pérdida del año</span>${conIdx?'<span><i style="background:var(--fg);height:3px;vertical-align:2px"></i>Habrías acabado con el IBEX</span>':''}<span><i class="ln" style="border-color:var(--warn)"></i>Tu beneficio acumulado</span>${conIdx?'<span><i class="ln" style="border-color:var(--muted);border-top-style:dashed"></i>IBEX acumulado</span>':''}</div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Valor de tu cartera a fin de cada año y beneficio acumulado frente al IBEX 35">${h}</svg>
-    <p class="note" style="margin:4px 0 0">Barras: valor a 31/12 (eje izquierdo). Líneas: beneficio acumulado desde el principio (eje derecho, con otra escala). Toca un año para ver su detalle.</p>
+    <p class="note" style="margin:4px 0 0">Barras: valor a 31/12 (eje izquierdo). Líneas: beneficio acumulado ${A.some(a=>a.faltan.length)?'solo de los años que se ven':'desde el principio'} (eje derecho, con otra escala). Toca un año para ver su detalle.</p>
     <div class="aa-det" id="aaDet" hidden></div>
   </div>`;
 }
@@ -1223,6 +1236,34 @@ function wireAnioAnio(root){
     det.innerHTML=`<b>${a.y}${a.enCurso?' (en curso)':''}</b> · empezaste con ${eur(a.V0)}, ${p.net>=0?'metiste '+eur(p.net):'sacaste '+eur(-p.net)} y ${a.g>=0?'ganaste':'perdiste'} <span class="${cls(a.g)}">${eur(Math.abs(a.g))} (${pct(a.p)})</span>: acabaste con ${eur(a.V1)}.${isFinite(a.gI)?` Con el IBEX habrías ${a.gI>=0?'ganado':'perdido'} <span class="${cls(a.gI)}">${eur(Math.abs(a.gI))} (${pct(a.pI)})</span>.`:''} Beneficio acumulado hasta ese año: <span class="${cls(p.acu)}">${sgn(p.acu)}</span>${isFinite(p.acuI)?` · IBEX ${sgn(p.acuI)}`:''}.`;
   });
 }
+/* v2.22 · Qué cierres faltan para poder calcular todos los años, y las fórmulas que los traen a tu hoja de Google */
+let faltaHist=null;
+function cierresQueFaltan(R,hoy){
+  const acc=R.ord.filter(m=>!esLetra(m)), y0=+R.primera.slice(0,4), yH=+hoy.slice(0,4), F=[];
+  [...new Set(acc.map(m=>m.valor))].forEach(t=>{ const an=[]; for(let y=y0;y<yH;y++) if(titulosEn(acc,t,`${y+1}-01-01`)>1e-9&&!(cierreValor(t,`${y}-12-31`)>0)) an.push(y);
+    if(an.length){ const h=histPrecios[t]; F.push({t,an,desde:h&&h.length?h[0][0]:'',ini:+acc.find(m=>m.valor===t).fecha.slice(0,4)}); } });
+  const i0=indice.h.length?indice.h[0][0]:'';
+  return {F,idx:!i0||i0>R.primera?{desde:i0,ini:y0}:null};
+}
+const formulaHist=(t,y,modo)=>`=GOOGLEFINANCE("BME:${t}";"close";DATE(${y};1;1);TODAY();"${modo}")`;
+function panelCierresFaltan(R,hoy,A){
+  const X=cierresQueFaltan(R,hoy); faltaHist=X; if(!X.F.length) return '';
+  const sin=A.filter(a=>a.faltan.length).map(a=>a.y).sort((a,b)=>a-b), con=A.length-sin.length;
+  return `<div class="banner aa-falta"><div><p><b>${con?`Solo se pueden calcular ${con} de ${A.length} años.`:'Todavía no se puede calcular ningún año.'}</b> ${sin.length===1?'Falta':'Faltan'} ${sin.join(', ')} porque tu hoja de precios no tiene el valor de tus acciones a 31 de diciembre de esos años. Las ventas y los dividendos de todos los años sí están en «Beneficio por año».</p>
+    <details data-fold="aaF"${fold.aaF?' open':''}><summary><b>Cómo completarlos</b></summary><ol class="note-list">
+      <li>Pulsa «Copiar fórmulas». Lleva los valores a los que les falta histórico.</li>
+      <li>En tu hoja de Google, abre la pestaña con el histórico de precios y ponte en la <b>fila 1</b> de la primera columna libre, a la derecha de todo (nunca antes de la J si es la pestaña de los precios).</li>
+      <li>Pega. No borres nada: si un valor sale dos veces, la app usa el de más a la derecha.</li>
+      ${X.idx?`<li>Para comparar también con el IBEX, en la celda <b>E1</b> de la pestaña de los precios pon <code>${esc(formulaHist(IDX_TICKER,X.idx.ini,'DAILY'))}</code></li>`:''}
+      <li>Espera unos minutos a que Google publique los cambios y pulsa «Actualizar precios» en Cartera.</li></ol>
+      <ul class="note-list">${X.F.map(f=>`<li><b>${esc(nombre(f.t)||f.t)}</b>: ${f.desde?'tienes datos desde el '+fmtD(f.desde):'sin histórico'}; falta el cierre de ${f.an.join(', ')}.</li>`).join('')}</ul></details>
+    <div class="actions"><button class="btn small" type="button" id="aaCop">Copiar fórmulas</button></div></div></div>`;
+}
+function wireCierresFaltan(root){ const b=root.querySelector('#aaCop'); if(!b||!faltaHist) return;
+  b.onclick=async()=>{ const F=faltaHist.F, txt=F.map(f=>f.t+'\tclose').join('\t')+'\n'+F.map(f=>formulaHist(f.t,f.ini,'WEEKLY')+'\t').join('\t');
+    try{ await navigator.clipboard.writeText(txt); toast('Fórmulas copiadas: pégalas en tu hoja'); }
+    catch(e){ const a=document.createElement('textarea'); a.value=txt; document.body.appendChild(a); a.select(); const ok=document.execCommand('copy'); a.remove(); toast(ok?'Fórmulas copiadas: pégalas en tu hoja':'No se pudo copiar'); } };
+}
 function panelAnioAnio(R,hoy){
   const A=anioAnio(R,hoy); if(!A.length) return '';
   const algunFalta=A.some(a=>a.faltan.length);
@@ -1233,6 +1274,7 @@ function panelAnioAnio(R,hoy){
       <div class="px">${ok?`<div class="${cls(a.g)}">${sgn(a.g)}</div><div class="d ${cls(a.g)}">${pct(a.p)}</div>${chip?`<div style="margin-top:4px">${chip}</div>`:''}`:'<div class="muted">—</div>'}</div><span></span></div>`; };
   return `<details class="panel fold" data-fold="anio"${fold.anio?' open':''}><summary><span class="fold-t">Rentabilidad año a año</span><span class="fold-s">frente al IBEX 35</span></summary>
     <div class="fold-b">
+    ${panelCierresFaltan(R,hoy,A)}
     <div>${graficoAnioAnio(A)}</div>
     <div class="mk-list">${A.map(fila).join('')}</div>
     <p class="note">Cada año cuenta lo que ha variado tu cartera de acciones (precio, ventas y venta de derechos, con comisiones), sin dividendos, para compararlo de forma justa con el IBEX, que tampoco los incluye. La etiqueta de la derecha es la diferencia en puntos: en verde, mejor que el IBEX.</p>
@@ -1635,7 +1677,9 @@ function abrirDesglose(k){
     titulo='Dividendos cobrados';
     const g={}; R.divs.forEach(d=>{const o=g[d.valor]=g[d.valor]||{n:0,b:0,r:0,u:''}; o.n++; o.b+=d.bruto; o.r+=d.ret; if(d.fecha>o.u) o.u=d.fecha;});
     const V=Object.entries(g).sort((a,b)=>(b[1].b-b[1].r)-(a[1].b-a[1].r));
-    cuerpo=lista(V.map(([v,o])=>fila(nom(v),`${o.n} cobro${o.n===1?'':'s'} · último ${fmtD(o.u)} · bruto ${eur(o.b)} − retención ${eur(o.r)}`,`<div class="pos">${eur(o.b-o.r)}</div><div class="d muted">neto</div>`,'',`data-ficha="${esc(v)}"`)))
+    const Y=Object.values(R.anios).filter(a=>a.divs.length).sort((a,b)=>b.anio.localeCompare(a.anio));
+    cuerpo=(Y.length?'<h3 class="rw-h">Por año</h3>'+lista(Y.map(a=>fila(a.anio,`${a.divs.length} cobro${a.divs.length===1?'':'s'} · bruto ${eur(a.divBruto)} − retención ${eur(a.divRet)}`,`<div class="pos">${eur(a.divBruto-a.divRet)}</div><div class="d muted">neto</div>`)))+'<h3 class="rw-h">Por valor, todos los años</h3>':'')
+      +lista(V.map(([v,o])=>fila(nom(v),`${o.n} cobro${o.n===1?'':'s'} · último ${fmtD(o.u)} · bruto ${eur(o.b)} − retención ${eur(o.r)}`,`<div class="pos">${eur(o.b-o.r)}</div><div class="d muted">neto</div>`,'',`data-ficha="${esc(v)}"`)))
       +tot([['Brutos',R.divBruto,''],['Retenciones',R.divRet,''],['Netos cobrados',R.divBruto-R.divRet,'',true]])
       +`<p class="note">Toca un valor para ver cada cobro con su fecha. En el beneficio total cuentan los brutos; la retención la recuperas o la compensas en la renta.</p>`;
   } else if(k==='letras'){
@@ -1758,7 +1802,7 @@ function tipoImp(s){ const t=nrm(s);
   if(/dividend|cupon|reparto|prima/.test(t)) return 'dividendo';
   return ''; }
 const IMP_GEN=new Set(['banco','grupo','group','sa','s','a','corporacion','compania','cia','de','del','la','el','los','las','y','e','internacional','international','holding','holdings','sociedad','inc','plc','nv','se','ag','ord','ordinarias','acciones','accion','espana','spain','sme','socimi']);
-const IMP_ALIAS={'renta corporacion':'REN','arima':'ARM','grifols b':'GRF.P','grifols clase b':'GRF.P','coca cola':'CCEP','mediaset':'MFEA','mediaforeurope':'MFEA','construcciones y auxiliar':'CAF','fomento de construcciones':'FCC','general de alquiler':'GAM','distribuidora internacional':'DIA','obrascon':'OHLA','pharma mar':'PHM','global dominion':'DOM','inmobiliaria del sur':'ISUR','laboratorio reig':'RJF','laboratorios reig':'RJF','promotora de informaciones':'PRS','nueva expresion textil':'NXT','dogi':'NXT','renta 4':'R4','melia':'MEL','tr hotel':'TRH','tecnicas reunidas':'TRE','compania espanola de viviendas':'CEV','desarrollos especiales':'DESA','aedas':'AEDAS','neinor':'HOME','industria de diseno textil':'ITX','international consolidated airlines':'IAG','red electrica':'RED','gas natural':'NTGY','arcelor':'MTS','laboratorios rovi':'ROVI','rovi':'ROVI','bbva':'BBVA','banco bilbao vizcaya':'BBVA','caixabank':'CABK','merlin':'MRL','colonial':'COL','acs':'ACS'};
+const IMP_ALIAS={'renta corporacion':'REN','arima':'ARM','grifols b':'GRF.P','grifols clase b':'GRF.P','coca cola':'CCEP','mediaset':'MFEA','mediaforeurope':'MFEA','construcciones y auxiliar':'CAF','fomento de construcciones':'FCC','general de alquiler':'GAM','distribuidora internacional':'DIA','obrascon':'OHLA','pharma mar':'PHM','global dominion':'DOM','inmobiliaria del sur':'ISUR','laboratorio reig':'RJF','laboratorios reig':'RJF','promotora de informaciones':'PRS','nueva expresion textil':'NXT','dogi':'NXT','renta 4':'R4','melia':'MEL','tr hotel':'TRH','tecnicas reunidas':'TRE','compania espanola de viviendas':'CEV','desarrollos especiales':'DESA','aedas':'AEDAS','neinor':'HOME','industria de diseno textil':'ITX','international consolidated airlines':'IAG','red electrica':'RED','gas natural':'NTGY','arcelor':'MTS','arcelormital':'MTS','b sabadell':'SAB','bco sabadell':'SAB','b santander':'SAN','bco santander':'SAN','inm colonial':'COL','laboratorios rovi':'ROVI','rovi':'ROVI','bbva':'BBVA','banco bilbao vizcaya':'BBVA','caixabank':'CABK','merlin':'MRL','colonial':'COL','acs':'ACS'};
 function impToks(x){ return nrm(x).replace(/[^a-z0-9 ]/g,' ').split(' ').filter(w=>w&&!IMP_GEN.has(w)); }
 function valorImp(s){
   const raw=String(s??'').trim(); if(!raw) return {t:'',ok:false};
@@ -1796,7 +1840,67 @@ async function leerArchivoImp(file){
   }
   return analizarFilas(filasDeTexto((await file.text()).replace(/^﻿/,'')));
 }
+/* v2.21 · Formato «una fila por operación»: cada fila lleva la compra y, si está cerrada, su venta; los dividendos van en
+   una tabla aparte a la derecha. Los importes son totales (no precios). Lo que el archivo no aclara se avisa en la vista previa. */
+function mapOperaciones(row){
+  const H=row.map(nrm), ix=(re,desde=0)=>H.findIndex((t,i)=>i>=desde&&re.test(t));
+  const m={fc:ix(/^fecha (de )?compra$/),fv:ix(/^fecha (de )?venta$/),tit:ix(/^(n[ºo°.]*|num(ero)?\.?|cantidad)( de)? ?(acciones|titulos)$|^titulos$/),emp:ix(/^(acciones|accion|valor|empresa|compania|nombre)$/),
+    vc:ix(/^(valor|importe|total)( de)? compra$/),vv:ix(/^(valor|importe|total)( de)? venta$/),pg:ix(/^total p ?[oy\/] ?g$|^(resultado|ganancia|beneficio)/),bro:ix(/broker|entidad/),dEmp:-1,dImp:-1,dFec:-1};
+  if([m.fc,m.fv,m.tit,m.emp,m.vc,m.vv].some(i=>i<0)) return null;
+  const fin=Math.max(m.fc,m.fv,m.tit,m.emp,m.vc,m.vv)+1, dE=ix(/^(acciones|accion|valor|empresa|compania|nombre)$/,fin), dI=ix(/^(dividendos?|importe)( |$)/,fin), dF=ix(/^fecha/,fin);
+  if(dE>=0&&dI>=0&&dF>=0) Object.assign(m,{dEmp:dE,dImp:dI,dFec:dF});
+  return m;
+}
+const esFinde=f=>{const d=new Date(f+'T12:00:00Z').getUTCDay(); return d===0||d===6;};
+function analizarOperaciones(rows,hi,c){
+  const out=[], vacio=v=>String(v??'').trim()==='', FIN='cae en fin de semana: revisa la fecha';
+  const nuevo=(tipo,fecha,valor,extra)=>Object.assign({tipo,fecha,valor,isin:'',titulos:0,precio:0,gastos:0,bruto:0,retencion:0,nuevas:0,antiguas:0,ratio:0,nota:''},extra);
+  const empresa=(txt,avisos,errores)=>{ const v=valorImp(txt); if(!v.t) errores.push('falta el valor'); else if(!v.ok) avisos.push('no reconozco «'+String(txt).slice(0,30)+'»: se guarda como '+v.t); return v.t; };
+  for(let i=hi+1;i<rows.length;i++){
+    const r=rows[i]||[], n=i+1;
+    if([c.fc,c.fv,c.tit,c.emp,c.vc,c.vv].some(k=>!vacio(r[k]))){
+      const base=[], eBase=[], t=empresa(r[c.emp],base,eBase), tit=numImp(r[c.tit]), imp=numImp(r[c.vc]), fc=fechaImp(r[c.fc]);
+      const nota=c.bro>=0&&!vacio(r[c.bro])?'Bróker: '+String(r[c.bro]).trim().slice(0,60):'';
+      if(!(tit>0)) eBase.push('faltan los títulos');
+      const eC=eBase.slice(), aC=base.slice();
+      if(!fc) eC.push('fecha de compra no válida'); else if(esFinde(fc)) aC.push(FIN);
+      if(!(imp>0)) eC.push('falta el importe de compra');
+      out.push({n,m:nuevo('compra',fc,t,{titulos:tit||0,precio:imp>0&&tit>0?imp/tit:0,nota}),avisos:aC,errores:eC});
+      if(!vacio(r[c.fv])||!vacio(r[c.vv])){
+        const eV=eBase.slice(), aV=base.slice(), fv=fechaImp(r[c.fv]), iv=numImp(r[c.vv]), pg=c.pg>=0?numImp(r[c.pg]):NaN;
+        if(!fv) eV.push('fecha de venta no válida'); else { if(esFinde(fv)) aV.push(FIN); if(fc&&fv<fc) eV.push('la venta es anterior a la compra'); }
+        if(!(iv>0)) eV.push('falta el importe de venta');
+        if(eC.length&&!eBase.length) eV.push('la compra de esta fila tiene un error');
+        if(isFinite(pg)&&Math.abs(iv-imp-pg)>0.015) aV.push('el resultado de tu Excel ('+EUR.format(pg)+') no coincide con venta menos compra ('+EUR.format(iv-imp)+')');
+        out.push({n,m:nuevo('venta',fv,t,{titulos:tit||0,precio:iv>0&&tit>0?iv/tit:0,nota}),avisos:aV,errores:eV});
+      }
+    }
+    if(c.dEmp>=0&&[c.dEmp,c.dImp,c.dFec].some(k=>!vacio(r[k]))){
+      const avisos=[], errores=[], t=empresa(r[c.dEmp],avisos,errores), imp=numImp(r[c.dImp]), f=fechaImp(r[c.dFec]);
+      if(!f) errores.push('fecha de cobro no válida'); else if(esFinde(f)) avisos.push(FIN);
+      if(!(imp>0)) errores.push('falta el importe del dividendo');
+      out.push({n,m:nuevo('dividendo',f,t),imp,avisos,errores});
+    }
+  }
+  /* Mismo día: primero la compra, para que una venta en el día encuentre sus títulos */
+  const O={compra:0,dividendo:1,venta:2};
+  out.sort((a,b)=>a.m.fecha<b.m.fecha?-1:a.m.fecha>b.m.fecha?1:O[a.m.tipo]-O[b.m.tipo]||a.n-b.n);
+  const compras=out.filter(f=>f.m.tipo==='compra'&&!f.errores.length).map(f=>f.m).concat(store.movs.filter(x=>x.tipo==='compra'));
+  out.forEach(f=>{ if(f.m.tipo==='dividendo'&&!f.errores.length&&!compras.some(x=>x.valor===f.m.valor&&x.fecha<=f.m.fecha)) f.avisos.push('no hay ninguna compra de este valor antes de esa fecha'); });
+  const res={filas:out,formato:'operaciones',divModo:'bruto',cols:['compra','venta','títulos','empresa','importes'].concat(c.bro>=0?['bróker']:[],c.dEmp>=0?['dividendos']:[])};
+  aplicarDivModo(res); return res;
+}
+function divImp(imp,modo){ const b=modo==='neto'?Math.round(imp/0.81*100)/100:imp; return {bruto:b,retencion:modo==='neto'?Math.round((b-imp)*100)/100:Math.round(b*19)/100}; }
+function aplicarDivModo(p){
+  const cerca=(a,b)=>Math.abs((a||0)-b)<0.005;
+  p.filas.forEach(f=>{ const m=f.m;
+    if(m.tipo==='dividendo'&&f.imp>0) Object.assign(m,divImp(f.imp,p.divModo));
+    f.dup=!f.errores.length&&store.movs.some(x=>x.fecha===m.fecha&&x.tipo===m.tipo&&x.valor===m.valor&&(m.tipo==='dividendo'
+      ? ['bruto','neto'].some(k=>cerca(x.bruto,divImp(f.imp,k).bruto))
+      : Math.abs((x.titulos||0)-m.titulos)<1e-6&&Math.abs((x.precio||0)-m.precio)<1e-6)); });
+}
 function analizarFilas(rows){
+  for(let i=0;i<Math.min(rows.length,20);i++){ const c=mapOperaciones(Array.from(rows[i]||[])); if(c) return analizarOperaciones(rows,i,c); }
   let hi=-1, map=null;
   for(let i=0;i<Math.min(rows.length,20);i++){ const m=mapCabecera(rows[i]||[]); if(m.fecha!==undefined && m.valor!==undefined && Object.keys(m).length>=3){ hi=i; map=m; break; } }
   if(hi<0) return null;
@@ -1836,6 +1940,8 @@ function panelImportar(){
   else if(p){
     const ok=p.filas.filter(f=>!f.errores.length&&!f.dup), conAv=ok.filter(f=>f.avisos.length), err=p.filas.filter(f=>f.errores.length), dup=p.filas.filter(f=>f.dup);
     cuerpo=`<p class="note">Archivo <b>${esc(p.archivo)}</b>${p.hoja?' · hoja «'+esc(p.hoja)+'»':''}. Columnas reconocidas: ${p.cols.map(esc).join(', ')}.</p>
+      ${p.formato==='operaciones'?`<div class="mov imp-dest">${p.filas.some(f=>f.m.tipo==='dividendo')?`<label>Los dividendos del archivo son<select id="impDiv"><option value="bruto" ${p.divModo==='bruto'?'selected':''}>Brutos (antes de la retención)</option><option value="neto" ${p.divModo==='neto'?'selected':''}>Netos (lo que ingresó el banco)</option></select></label>`:''}</div>
+      <p class="note"><b>Lo que tu archivo no aclara.</b> Dividendos: se calcula una retención del 19 %; comprueba arriba si son brutos o netos. Comisiones: se guardan a 0 porque se supone que ya están dentro de los importes de compra y venta; si no lo están, edita después cada movimiento. Precio: es el importe dividido entre las acciones. Ventas: la app aplica FIFO (salen primero las acciones más antiguas), así que el resultado de cada venta puede no coincidir con el de tu Excel.</p>`:''}
       <div class="cv-sum"><div><span class="k">Se importarán</span><span class="v pos">${ok.length}</span><span class="s muted">${conAv.length?conAv.length+' con aviso':'sin avisos'}</span></div><div><span class="k">Ya existían</span><span class="v">${dup.length}</span><span class="s muted">se omiten</span></div><div><span class="k">Con error</span><span class="v ${err.length?'neg':''}">${err.length}</span><span class="s muted">se omiten</span></div></div>
       <div class="mk-list imp-list">${p.filas.slice(0,200).map(f=>{const m=f.m;const det=m.tipo==='dividendo'||m.tipo==='derechos'?`bruto ${EUR.format(m.bruto)} · ret. ${EUR.format(m.retencion)}`:m.titulos?`${NUM0.format(m.titulos)} × ${EUR40.format(m.precio)} € · gastos ${EUR.format(m.gastos)}`:'';
         return `<div class="mk-row"><div class="nm"><span class="full">${m.fecha?fmtD(m.fecha):'—'} · ${esc(m.valor||'?')} <span class="chip ${m.tipo||'err'}">${esc(TIPO_CORTO[m.tipo]||'¿?')}</span></span><small style="white-space:normal">fila ${f.n} · ${det}${f.errores.length?' · <span class="neg">'+esc(f.errores.join('; '))+'</span>':''}${f.avisos.length?' · <span class="chip warn">aviso</span> '+esc(f.avisos.join('; ')):''}</small></div><div class="px">${f.errores.length?'<span class="chip err">error</span>':f.dup?'<span class="chip venta">ya existe</span>':'<span class="chip gan">ok</span>'}</div><span></span></div>`;}).join('')}</div>
@@ -1849,7 +1955,7 @@ function panelImportar(){
   }
   return `<div class="panel" id="pImp">
     <h2>Importar movimientos (Excel o CSV)</h2>
-    <p class="note">Carga el Excel o CSV que exporta tu bróker, o uno tuyo. La app busca las columnas por su nombre (fecha, tipo de operación, valor o empresa, títulos, precio, comisiones, importe bruto, retención, nota) y te enseña una vista previa antes de guardar nada. El CSV que descarga esta app también se puede importar.</p>
+    <p class="note">Carga el Excel o CSV que exporta tu bróker, o uno tuyo. La app busca las columnas por su nombre (fecha, tipo de operación, valor o empresa, títulos, precio, comisiones, importe bruto, retención, nota) y te enseña una vista previa antes de guardar nada. También lee un Excel con la compra y la venta en la misma fila y los dividendos en una tabla a la derecha. El CSV que descarga esta app también se puede importar.</p>
     <label>Archivo (.xlsx, .xls o .csv)<input type="file" id="impFile" accept=".xlsx,.xls,.xlsm,.ods,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></label>
     <p class="note" id="impMsg" aria-live="polite"></p>
     ${cuerpo}
@@ -1862,6 +1968,7 @@ function wireImportar(){
     catch(e){ impPrev={error:'No se pudo leer el archivo: '+((e&&e.message)||'formato no reconocido')+'.'}; }
     render(); const p=$('pImp'); if(p) p.scrollIntoView({block:'start'}); };
   const sel=$('impCart'); if(sel) sel.onchange=()=>{ const n=sel.value==='__nueva'; $('impNomL').hidden=!n; $('impFisL').hidden=!n; };
+  const dv=$('impDiv'); if(dv) dv.onchange=()=>{ impPrev.divModo=dv.value; aplicarDivModo(impPrev); render(); const p=$('pImp'); if(p) p.scrollIntoView({block:'start'}); };
   const no=$('impNo'); if(no) no.onclick=()=>{ impPrev=null; render(); };
   const ok=$('impOk'); if(ok) ok.onclick=()=>{
     const err=$('impErr'); let dest=sel.value;
@@ -1916,7 +2023,7 @@ function construirPDF(JsPDF,anio){
     kv('Saldo de ganancias y pérdidas',S(a.saldoGP||0),(a.saldoGP||0)<-0.005?true:(a.saldoGP||0)>0.005?false:undefined);
     kv('Dividendos brutos',E(a.divBruto||0)); if(a.letRend) kv('Rendimiento de Letras del Tesoro (sin retención)',S(a.letRend),a.letRend<0?true:undefined); kv('Retenciones soportadas',E((a.divRet||0)+(a.derRet||0)));
     if((a.arrUsado||0)>0.005) kv('Pérdidas de años anteriores compensadas',E(a.arrUsado));
-    kv('Base del ahorro estimada',E(a.base||0)); kv('Cuota estimada (escala del ahorro 19-30 %)',E(a.cuota||0));
+    kv('Base del ahorro estimada',E(a.base||0)); kv('Cuota estimada (escala del ahorro de '+anio+')',E(a.cuota||0));
     kv((a.resultado||0)>=0?'A pagar por estas inversiones (aprox.)':'A devolver por estas inversiones (aprox.)',E(Math.abs(a.resultado||0)),(a.resultado||0)>=0);
     if((a.arrastreSiguiente||0)>0.005) kv('Pérdidas pendientes para años siguientes',E(a.arrastreSiguiente));
     y+=3;
@@ -1951,7 +2058,7 @@ function construirPDF(JsPDF,anio){
       const fl=(a.let||[]).map(x=>[fmtD(x.fechaCompra),x.tipo==='venta'?'Vendida':'Amortizada',fmtD(x.fecha),NUM0.format(x.n),E(x.transm),E(x.adq),S(x.rend)]).concat(R.letras.vivas.map(v=>[fmtD(v.fecha),'Viva',fmtD(v.venc),NUM0.format(v.n),E(v.nominal),E(v.coste),S(v.rend)+' prev.']));
       tabla(['Compra','Estado','Vence/venta','Nº','Cobro','Adquisición','Rendimiento'],fl,[22,24,24,12,30,30,36],[3,4,5,6]); }
     sitio(22); y+=2; doc.setFont('helvetica','italic'); doc.setFontSize(8); doc.setTextColor(91,106,115);
-    doc.splitTextToSize(txt('Estimación orientativa calculada con los movimientos registrados en la app (criterio FIFO, comisiones incluidas, regla de los dos meses del art. 33.5.f LIRPF y escala del ahorro de territorio común vigente desde 2025). No incluye intereses de cuentas ni otras rentas. Contrástala con el informe fiscal de tu bróker y tus datos fiscales de la AEAT. No es asesoramiento fiscal.'),W-2*M).forEach(l=>{ sitio(5); doc.text(l,M,y); y+=4; });
+    doc.splitTextToSize(txt('Estimación orientativa calculada con los movimientos registrados en la app (criterio FIFO, comisiones incluidas, regla de los dos meses del art. 33.5.f LIRPF y escala del ahorro de territorio común vigente en '+anio+'). No incluye intereses de cuentas ni otras rentas. Contrástala con el informe fiscal de tu bróker y tus datos fiscales de la AEAT. No es asesoramiento fiscal.'),W-2*M).forEach(l=>{ sitio(5); doc.text(l,M,y); y+=4; });
     const np=doc.getNumberOfPages(); for(let i=1;i<=np;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(140,150,156); doc.text(txt('Cartera de Inversiones · Resumen '+anio+' · página '+i+' de '+np),W/2,292,{align:'center'}); }
     return doc;
   } finally { oculto=_oc; }
@@ -2605,7 +2712,7 @@ async function actualizarPrecios(silencioso){
     /* Histórico semanal en otra pestaña de la hoja (celda D1 = «hist:<gid>»): se descarga como mucho una vez al día */
     const gidF=filas.find(f=>/^hist:\d+$/.test(String(f[3]||'').trim()));
     if(gidF){ const gid=String(gidF[3]).trim().slice(5); const edad=ajustes.histAct?Date.now()-Date.parse(ajustes.histAct):Infinity;
-      if(edad>20*3600*1000||!Object.keys(histPrecios).length){ try{
+      if(!silencioso||edad>20*3600*1000||!Object.keys(histPrecios).length){ try{
         const u=new URL(ajustes.csvUrl); u.searchParams.set('gid',gid); u.searchParams.set('single','true'); u.searchParams.set('output','csv'); u.searchParams.set('_',Date.now());
         const rh=await fetch(u.toString(),{cache:'no-store'}); if(rh.ok){ const h2=leerHistPrecios(parseCSV(await rh.text()),0);
           if(Object.keys(h2).length>=5){ histPrecios=h2; ajustes.histAct=new Date().toISOString(); try{localStorage.setItem(HPKEY,JSON.stringify(h2));}catch(e){} } }
@@ -2654,6 +2761,54 @@ function renderBanner(){
     b.innerHTML = (toca && tab==='copia') ? `<div class="banner"><p>${ajustes.ultimaCopia?'Tu última copia de seguridad es de hace '+dias+' días.':'Aún no has hecho ninguna copia de seguridad.'} Tus datos solo están en este dispositivo.</p><button class="btn ghost" id="bCopia">Hacer copia</button></div>` : '';
     const bc=$('bCopia'); if(bc) bc.onclick=()=>{const t=$('eShare')||$('eJson'); if(t){t.scrollIntoView({behavior:'smooth',block:'center'}); try{t.focus({preventScroll:true});}catch(e){}}};
   }
+}
+
+/* v2.22 · Beneficio y dividendos por año. «general» = todos los años; sin elegir nada, el año en curso. Solo lee datos. */
+let resAnio='';
+function chipsAnio(anios,sel,attr,general){ return `<div class="seg anios" role="group" aria-label="Año">${(general?[['general','Todos']]:[]).concat(anios.map(y=>[y,y])).map(([k,l])=>`<button type="button" ${attr}="${k}" aria-pressed="${k===sel}">${l}</button>`).join('')}</div>`; }
+function centrarChips(root){ root.querySelectorAll('.seg.anios').forEach(c=>{ const b=c.querySelector('[aria-pressed="true"]'); if(b) c.scrollLeft=b.offsetLeft-(c.clientWidth-b.offsetWidth)/2; }); }
+function cifrasAnio(a){ const ventas=a?a.ventas.reduce((s,v)=>s+v.gp,0)+a.derImp:0, div=a?a.divBruto:0, let_=a?a.letRend:0; return {ventas,div,ret:a?a.divRet:0,letras:let_,total:ventas+div+let_}; }
+function panelPorAnio(R,hoy){
+  const yH=hoy.slice(0,4), anios=[...new Set([yH,...Object.keys(R.anios)])].sort().reverse();
+  const sel=resAnio==='general'||anios.includes(resAnio)?resAnio:yH;
+  const nom=v=>esc(nombre(v)||v), hayLet=anios.some(y=>cifrasAnio(R.anios[y]).letras);
+  let c='';
+  if(sel==='general'){
+    const F=anios.map(y=>[y,cifrasAnio(R.anios[y])]), T=k=>F.reduce((s,f)=>s+f[1][k],0);
+    c=`<div class="mk-list">${F.map(([y,x])=>`<div class="mk-row des-link" data-resanio="${y}" role="button" tabindex="0"><div class="nm"><span class="full">${y}${y===yH?' <span class="chip">en curso</span>':''}</span><small style="white-space:normal">ventas ${sgn(x.ventas)} · dividendos ${eur(x.div)}${x.letras?' · Letras '+sgn(x.letras):''}</small></div><div class="px ${cls(x.total)}">${sgn(x.total)}</div><span class="ch">›</span></div>`).join('')}</div>
+    <dl class="rows des-tot"><dt>Ganado o perdido en ventas</dt><dd class="${cls(T('ventas'))}">${sgn(T('ventas'))}</dd><dt>Dividendos brutos</dt><dd>${eur(T('div'))}</dd>${hayLet?`<dt>Letras del Tesoro</dt><dd class="${cls(T('letras'))}">${sgn(T('letras'))}</dd>`:''}<dt class="total">Total de todos los años</dt><dd class="total ${cls(T('total'))}">${sgn(T('total'))}</dd></dl>`;
+  } else {
+    const a=R.anios[sel], x=cifrasAnio(a), V={}, D={};
+    if(a){ a.ventas.forEach(v=>{const o=V[v.valor]=V[v.valor]||{n:0,q:0,x:0,c:0}; o.n++; o.q+=v.qty; o.x+=v.gp; o.c+=v.adq;});
+      a.der.forEach(d=>{const o=V[d.valor]=V[d.valor]||{n:0,q:0,x:0,c:0}; o.x+=d.importe; o.der=true;});
+      a.divs.forEach(d=>{const o=D[d.valor]=D[d.valor]||{n:0,b:0,r:0}; o.n++; o.b+=d.bruto; o.r+=d.ret;}); }
+    const LV=Object.entries(V).sort((p,q)=>q[1].x-p[1].x), LD=Object.entries(D).sort((p,q)=>q[1].b-p[1].b);
+    const fila=(v,sub,val)=>`<div class="mk-row des-link" data-ficha="${esc(v)}" role="button" tabindex="0"><div class="nm"><span class="full">${nom(v)}</span><small style="white-space:normal">${sub}</small></div><div class="px">${val}</div><span class="ch">›</span></div>`;
+    c=`<div class="cv-sum">
+      <div><span class="k">Ventas</span><span class="v ${cls(x.ventas)}">${sgn(x.ventas)}</span><span class="s muted">ganado o perdido al vender</span></div>
+      <div><span class="k">Dividendos brutos</span><span class="v">${eur(x.div)}</span><span class="s muted">netos ${eur(x.div-x.ret)}</span></div>
+      <div><span class="k">Beneficio de ${sel}</span><span class="v ${cls(x.total)}">${sgn(x.total)}</span><span class="s muted">antes de impuestos${x.letras?' · incluye Letras '+sgn(x.letras):''}</span></div>
+    </div>
+    ${LV.length?`<details class="sub-fold" data-fold="raV"${fold.raV?' open':''}><summary>Ventas de ${sel} por valor (${LV.length})</summary><div class="mk-list">${LV.map(([v,o])=>fila(v,[o.n?`${o.n} venta${o.n===1?'':'s'} · ${NUM.format(o.q)} tít.`:'',o.der?'venta de derechos':''].filter(Boolean).join(' · '),`<div class="${cls(o.x)}">${sgn(o.x)}</div>${o.c>0?`<div class="d ${cls(o.x)}">${pct(o.x/o.c)}</div>`:''}`)).join('')}</div></details>`:''}
+    ${LD.length?`<details class="sub-fold" data-fold="raD"${fold.raD?' open':''}><summary>Dividendos de ${sel} por valor (${LD.length})</summary><div class="mk-list">${LD.map(([v,o])=>fila(v,`${o.n} cobro${o.n===1?'':'s'} · neto ${eur(o.b-o.r)}`,eur(o.b))).join('')}</div></details>`:''}
+    ${!a?`<p class="note">Sin ventas ni dividendos en ${sel}.</p>`:''}`;
+  }
+  return `<div class="panel" id="pAnio"><h2>Beneficio por año</h2>${chipsAnio(anios,sel,'data-resanio',true)}${c}
+    <p class="note">Cada venta cuenta entera en el año en que vendiste, aunque compraras antes. Lo que ganas o pierdes en lo que todavía tienes va aparte, en «Cartera actual».</p></div>`;
+}
+/* Lo que sigues teniendo, repartido por el año en que lo compraste (los lotes que quedan por FIFO) */
+function panelActualPorCompra(R){
+  if(!R.posiciones.length) return '';
+  const G={};
+  R.posiciones.forEach(p=>p.lotesDet.forEach(l=>{ const y=l.fecha.slice(0,4), g=G[y]=G[y]||{coste:0,conPrecio:0,vale:0,v:{}}, c=l.qty*l.cpu, w=g.v[p.valor]=g.v[p.valor]||{q:0,c:0,m:NaN};
+    g.coste+=c; w.q+=l.qty; w.c+=c; if(isFinite(p.precio)){ const m=l.qty*p.precio; g.conPrecio+=c; g.vale+=m; w.m=(w.m||0)+m; } }));
+  const A=Object.keys(G).sort().reverse();
+  return `<details class="panel fold" data-fold="actC"${fold.actC?' open':''}><summary><span class="fold-t">Lo que tienes, por año de compra</span><span class="fold-s">${A.length} año${A.length===1?'':'s'}</span></summary><div class="fold-b">
+    ${A.map(y=>{ const g=G[y], l=g.vale-g.conPrecio, ok=g.conPrecio>0;
+      return `<div><h3 class="rw-h">Comprado en ${y} · pagaste ${eur(g.coste)}${ok?` · <span class="${cls(l)}">${sgn(l)}</span>`:''}</h3><div class="mk-list">${Object.entries(g.v).sort((p,q)=>q[1].c-p[1].c).map(([v,w])=>{ const has=isFinite(w.m), d=w.m-w.c;
+        return `<div class="mk-row des-link" data-ficha="${esc(v)}" role="button" tabindex="0"><div class="nm"><span class="full">${esc(nombre(v)||v)}</span><small style="white-space:normal">${NUM.format(w.q)} tít. · pagaste ${eur(w.c)}${has?' · vale '+eur(w.m):''}</small></div><div class="px">${has?`<div class="${cls(d)}">${sgn(d)}</div><div class="d ${cls(d)}">${pct(d/w.c)}</div>`:'<span class="muted">sin precio</span>'}</div><span class="ch">›</span></div>`; }).join('')}</div></div>`; }).join('')}
+    <p class="note">Si vendiste parte de un valor, se descuentan primero las acciones más antiguas (FIFO). El resultado es desde la compra hasta hoy, no solo el de este año.${R.sinPrecio.length?` Sin precio: ${R.sinPrecio.map(esc).join(', ')}; no suman en el resultado.`:''}</p>
+  </div></details>`;
 }
 
 /* v2.16 · Minigráfico en la tarjeta del valor: misma serie que «Evolución de la cartera»
@@ -2738,10 +2893,12 @@ function renderResumen(R,hoy){
   <div style="display:flex;flex-direction:column;gap:16px">
   <div class="hero">
     <div class="des-link" data-des="valor" role="button" tabindex="0" style="border-radius:6px"><h3>Valor de la cartera ›</h3><div class="big">${eur(R.mercado+(R.letras?R.letras.valorHoy:0))}</div><div class="muted" style="font-size:.8rem">${R.sinPrecio.length? 'algunos valores a coste, sin precio':'con los precios que has introducido'}</div></div>
-    <div class="des-link" data-des="total" role="button" tabindex="0" style="text-align:right;border-radius:6px"><h3>Beneficio total ›</h3><div class="sub ${cls(R.total)}" style="font-size:1.25rem">${sgn(R.total)}</div><div class="sub ${cls(R.total)}">${pct(pctTotal)} s/ compras</div></div>
+    <div class="des-link" data-des="total" role="button" tabindex="0" style="text-align:right;border-radius:6px"><h3>Beneficio de todos los años ›</h3><div class="sub ${cls(R.total)}" style="font-size:1.25rem">${sgn(R.total)}</div><div class="sub ${cls(R.total)}">${pct(pctTotal)} s/ compras</div></div>
     ${heroSpark()}
   </div>
+  ${panelPorAnio(R,hoy)}
   ${cartActual}
+  ${panelActualPorCompra(R)}
   ${panelLetras(R,hoy)}
   ${panelEvolucion()}
   ${panelComparativa(R,hoy)}
@@ -2761,14 +2918,14 @@ function renderResumen(R,hoy){
   ${alerts.length?`<ul class="alerts">${alerts.join('')}</ul>`:''}
   <div class="kpis">
     ${kpi('Latente', sgn(R.latente), R.costeVivo? pct(R.latente/R.costeVivo)+' s/ coste vivo':'', cls(R.latente),'latente')}
-    ${kpi('Realizado', sgn(R.realizado), 'ventas cerradas', cls(R.realizado),'realizado')}
+    ${kpi('Realizado', sgn(R.realizado), 'ventas de todos los años', cls(R.realizado),'realizado')}
     ${kpi('Rentab. s/ capital medio', pct(pctCapMedio), 'capital medio '+eur(R.capitalMedio), cls(R.total),'rentab')}
     ${kpi('TIR anualizada', isFinite(R.tir)? pct(R.tir):'—', 'con flujos y fechas reales', cls(R.tir),'tir')}
     ${kpi('Periodo medio invertido', fmtDays(R.diasMedio), Math.round(R.diasMedio)+' días, ponderado por coste','','periodo')}
-    ${kpi('Dividendos netos', eur(R.divBruto-R.divRet), 'brutos '+eur(R.divBruto),'','dividendos')}
+    ${kpi('Dividendos netos', eur(R.divBruto-R.divRet), 'todos los años · brutos '+eur(R.divBruto),'','dividendos')}
   </div>
   <details class="panel fold" data-fold="ben"${fold.ben?' open':''}>
-      <summary><span class="fold-t">De dónde sale el beneficio</span><span class="fold-s">total <span class="tot ${cls(R.total)}">${sgn(R.total)}</span></span></summary>
+      <summary><span class="fold-t">De dónde sale el beneficio</span><span class="fold-s">todos los años <span class="tot ${cls(R.total)}">${sgn(R.total)}</span></span></summary>
       <div class="fold-b">
       <dl class="rows">
         <dt class="des-link" data-des="realizado" role="button" tabindex="0">Ganancias y pérdidas realizadas (ventas)</dt><dd data-des="realizado" class="des-link ${cls(R.realizado)}">${sgn(R.realizado)}</dd>
@@ -2793,9 +2950,11 @@ function renderResumen(R,hoy){
     </ul>
   </details>
   </div>`;
+  el.querySelectorAll('[data-resanio]').forEach(b=>b.onclick=()=>{ resAnio=b.dataset.resanio; render(); const n=document.querySelector('#pAnio button[aria-pressed="true"]'); if(n) n.focus({preventScroll:true}); });
+  centrarChips(el);
   wireEvolucion();
   wireDesgloses(el);
-  wireAnioAnio(el);
+  wireAnioAnio(el); wireCierresFaltan(el);
   wireFolds();
 }
 
@@ -3173,18 +3332,22 @@ function renderFiscal(R,hoy){
   el.innerHTML = `
   <div style="display:flex;flex-direction:column;gap:16px">
   ${infoFiscal()}
-  ${panelPlanificador(R,hoy)}
-  ${panelSimulador(R,hoy)}
+  <div class="anio-bar"><span class="muted">Año fiscal</span>${chipsAnio(anios,anioFiscal,'data-aniof')}</div>
   <div class="panel">
-  <div class="toolbar"><h2>Ejercicio ${anioFiscal}${enCurso?' <span class="chip warn">en curso</span>':''}</h2>
-    <label>Año fiscal<select id="selA">${anios.map(x=>`<option ${x===anioFiscal?'selected':''}>${x}</option>`).join('')}</select></label></div>
+  <div class="toolbar"><h2>Ejercicio ${anioFiscal}${enCurso?' <span class="chip warn">en curso</span>':''}</h2></div>
     <dl class="rows">
       <dt>Saldo de ganancias y pérdidas</dt><dd class="${cls(a.saldoGP)}">${sgn(a.saldoGP)}</dd>
       <dt>Dividendos brutos</dt><dd>${eur(a.divBruto)}</dd>
       <dt class="total">${oculto?'Resultado estimado':a.resultado>=0?'A pagar (aprox.)':'A devolver (aprox.)'}</dt><dd class="total ${a.resultado>=0?'neg':'pos'}">${eur(Math.abs(a.resultado))}</dd>
     </dl>
-    <p class="note">Abre cada apartado de abajo para ver el detalle.</p>
+    <p class="note">Abre cada apartado de abajo para ver el detalle de ${anioFiscal}.</p>
   </div>
+  <details class="panel fold" data-fold="fTodos"${fold.fTodos?' open':''}><summary><span class="fold-t">Todos los años, uno a uno</span><span class="fold-s">${anios.length} ejercicio${anios.length===1?'':'s'}</span></summary><div class="fold-b">
+    <div class="tbl"><table><thead><tr><th>Año</th><th class="n">Ventas (saldo)</th><th class="n">Dividendos brutos</th><th class="n">Retenciones</th><th class="n">Cuota estimada</th><th class="n">A pagar / devolver</th></tr></thead>
+    <tbody>${anios.map(y=>{const b=R.anios[y]; return `<tr><td><button type="button" class="btn ghost small" data-aniof="${y}">${y}</button></td><td class="n ${cls(b.saldoGP)}">${sgn(b.saldoGP)}</td><td class="n">${eur(b.divBruto)}</td><td class="n">${eur(b.divRet+b.derRet)}</td><td class="n">${eur(b.cuota)}</td><td class="n">${oculto?eur(0):b.resultado>-0.005?eur(b.resultado):'devolver '+eur(-b.resultado)}</td></tr>`;}).join('')}</tbody></table></div>
+    <p class="note">Cada año se calcula por separado, con su escala. Solo pasan de un año a otro las pérdidas pendientes de compensar (4 años) y las aplazadas por la regla de los dos meses.</p>
+  </div></details>
+  ${enCurso||!R.anios[hoy.slice(0,4)]?panelPlanificador(R,hoy)+panelSimulador(R,hoy):''}
   <div class="panel">
     <div class="cv-head"><h2>Informe fiscal en Excel</h2><span class="chip compra">Todos los años</span></div>
     <p class="note">Un archivo con: <b>resumen fiscal por año</b>, <b>ventas para la renta</b> (valor de transmisión y de adquisición de cada venta), <b>dividendos</b>, <b>cartera actual</b>, <b>todos los movimientos</b> y <b>una pestaña por cada acción</b> con su historial, títulos tras cada operación y resultado.</p>
@@ -3221,11 +3384,11 @@ function renderFiscal(R,hoy){
       <dt>Saldo de ganancias y pérdidas</dt><dd class="${cls(a.saldoGP)}">${sgn(a.saldoGP)}</dd>
       <dt>Dividendos brutos</dt><dd>${eur(a.divBruto)}</dd>
       ${a.letRend?`<dt>Rendimiento de Letras del Tesoro (sin retención)</dt><dd class="${cls(a.letRend)}">${sgn(a.letRend)}</dd>`:''}
-      ${a.compRCM>0.005?`<dt>Rendimiento negativo de Letras compensado con ganancias (máx. 25 %)</dt><dd>−${eur(a.compRCM)}</dd>`:''}
+      ${a.compRCM>0.005?`<dt>Rendimiento negativo de Letras compensado con ganancias (máx. ${Math.round(a.pLim*100)} %)</dt><dd>−${eur(a.compRCM)}</dd>`:''}
       ${a.arrUsado>0.005?`<dt>Pérdidas de años anteriores compensadas</dt><dd>−${eur(a.arrUsado)}</dd>`:''}
-      ${a.compensa>0.005?`<dt>Pérdida del año compensada con dividendos (máx. 25 %)</dt><dd>−${eur(a.compensa)}</dd>`:''}
+      ${a.compensa>0.005?`<dt>Pérdida del año compensada con dividendos (máx. ${Math.round(a.pLim*100)} %)</dt><dd>−${eur(a.compensa)}</dd>`:''}
       <dt class="total">Base del ahorro estimada</dt><dd class="total">${eur(a.base)}</dd>
-      <dt>Cuota estimada (escala del ahorro 19–30 %)</dt><dd>${eur(a.cuota)}</dd>
+      <dt>Cuota estimada (escala del ahorro de ${anioFiscal})</dt><dd>${eur(a.cuota)}</dd>
       <dt>Menos retenciones ya soportadas</dt><dd>−${eur(a.divRet+a.derRet)}</dd>
       <dt class="total">${oculto?'Resultado estimado de estas inversiones':a.resultado>=0?'A pagar por estas inversiones (aprox.)':'A devolver por estas inversiones (aprox.)'}</dt><dd class="total ${a.resultado>=0?'neg':'pos'}">${eur(Math.abs(a.resultado))}</dd>
       ${a.arrastreSiguiente>0.005?`<dt>Pérdidas pendientes de compensar en años siguientes</dt><dd>${eur(a.arrastreSiguiente)}</dd>`:''}
@@ -3255,15 +3418,16 @@ function renderFiscal(R,hoy){
       <li><b>FIFO</b> (art. 37.2 LIRPF): al vender, se consideran vendidos primero los títulos comprados antes.</li>
       <li><b>Comisiones</b>: las de compra suman al valor de adquisición; las de venta restan del valor de transmisión.</li>
       <li><b>Regla de los dos meses</b> (art. 33.5.f LIRPF): si vendes con pérdida y compras el mismo valor en los dos meses anteriores o posteriores, esa parte de la pérdida no computa ese año. Se integrará cuando vendas los títulos recomprados. Se calcula con el procedimiento de la consulta DGT V0248-18. Compruébalo en casos con varias compras y ventas cruzadas.</li>
-      <li><b>Compensación</b>: un saldo negativo de ganancias se compensa con hasta el 25 % de los dividendos del año; el resto se arrastra 4 años.</li>
-      <li><b>Escala del ahorro desde 2025</b> (territorio común): 19 % hasta 6.000 €, 21 % hasta 50.000 €, 23 % hasta 200.000 €, 27 % hasta 300.000 € y 30 % en adelante.</li>
+      <li><b>Compensación</b>: un saldo negativo de ganancias se compensa con hasta el 25 % de los dividendos del año (15 % en 2016 y 20 % en 2017); el resto se arrastra 4 años.</li>
+      <li><b>Escala del ahorro de ${anioFiscal}</b> (territorio común): ${txtEscala(anioFiscal)}. Cada ejercicio usa la suya.</li>
       <li><b>Operaciones especiales</b>: acciones liberadas (scrip), venta de derechos y splits se registran con su tipo en «Otras».</li>
       <li><b>No cubre</b>: ampliaciones de capital con desembolso, valores extranjeros (doble imposición internacional), préstamo de valores ni el régimen foral de País Vasco y Navarra. Consúltalos con un asesor fiscal.</li>
     </ul>
     <p class="note">Contrasta siempre con el informe fiscal de tu bróker y con tus datos fiscales en la sede de la Agencia Tributaria.</p>
   </details>
   </div>`;
-  $('selA').onchange=e=>{anioFiscal=e.target.value;render();};
+  el.querySelectorAll('[data-aniof]').forEach(b=>b.onclick=()=>{ anioFiscal=b.dataset.aniof; render(); const n=el.querySelector('.anio-bar button[aria-pressed="true"]'); if(n) n.focus({preventScroll:true}); });
+  centrarChips(el);
   wireCopiar(el); wireFolds();
   const pb=$('pdfBtn'); if(pb) pb.onclick=()=>exportarPDF(anioFiscal);
   wireSimulador(R,hoy);
@@ -3319,7 +3483,7 @@ function construirExcel0(X,R,hoy){
     ['Año','Ganancias (€)','Pérdidas computables (€)','Pérdidas no computables 2 meses (€)','Saldo G/P (€)','Dividendos brutos (€)','Retenciones (€)','Pérdidas años anteriores aplicadas (€)','Base del ahorro estimada (€)','Cuota estimada (€)','A pagar (+) / devolver (−) (€)','Pérdidas pendientes para años siguientes (€)','Rendimiento Letras del Tesoro (€)'],
     anios.map(y=>{const a=R.anios[y];return [Number(y),r2(a.gan),r2(a.per),r2(a.noComp),r2(a.saldoGP),r2(a.divBruto),r2(a.divRet),r2(a.arrUsado||0),r2(a.base),r2(a.cuota),r2(a.resultado),r2(a.arrastreSiguiente||0),r2(a.letRend||0)];}),
     {1:FE,2:FE,3:FE,4:FE,5:FE,6:FE,7:FE,8:FE,9:FE,10:FE,11:FE,12:FE},[8,14,16,18,14,14,13,18,16,14,18,20,18],null,
-    ['Cálculo fiscal de: '+grupoFiscal().nombre+(grupoFiscal().indep?' (cartera independiente)':''),'Escala del ahorro (territorio común, desde 2025): 19 % hasta 6.000 €, 21 % hasta 50.000 €, 23 % hasta 200.000 €, 27 % hasta 300.000 €, 30 % en adelante.',
+    ['Cálculo fiscal de: '+grupoFiscal().nombre+(grupoFiscal().indep?' (cartera independiente)':''),'Cuota calculada con la escala del ahorro de cada año (territorio común). La de '+hoy.slice(0,4)+': '+txtEscala(hoy.slice(0,4))+'.',
      'Solo incluye lo registrado en la app. No incluye intereses de cuentas, fondos ni otras rentas del ahorro.', AVISO]);
 
   /* 2. Ventas para la declaración */
